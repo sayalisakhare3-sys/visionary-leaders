@@ -18,7 +18,7 @@ export default function LoginPage() {
       setLoading(true);
       setError("");
 
-      // Clear previous token
+      // clear old token first
       localStorage.removeItem("token");
 
       const response = await fetch(
@@ -37,21 +37,26 @@ export default function LoginPage() {
 
       const data = await response.json();
 
-      console.log("Login response:", data);
+      console.log("LOGIN RESPONSE:", data);
 
-      if (response.ok && data.success && data.token) {
-        // Save token
-        localStorage.setItem("token", data.token);
-
-        alert("Login successful ✔");
-
-        router.push("/admin");
-      } else {
-        setError(data.message || "Invalid email or password");
+      // ✅ strict validation
+      if (!response.ok) {
+        throw new Error(data.message || "Login failed");
       }
+
+      if (!data?.token) {
+        throw new Error("Token not received from server");
+      }
+
+      // ✅ store token safely
+      localStorage.setItem("token", data.token);
+
+      alert("Login successful ✔");
+
+      router.push("/admin");
     } catch (err) {
       console.error("LOGIN ERROR:", err);
-      setError("Something went wrong. Please try again.");
+      setError(err.message || "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -71,21 +76,13 @@ export default function LoginPage() {
     >
       <h1 style={{ marginBottom: "20px" }}>Admin Login</h1>
 
-      {/* ERROR MESSAGE */}
       {error && (
-        <p
-          style={{
-            color: "red",
-            marginBottom: "15px",
-            fontSize: "14px",
-          }}
-        >
+        <p style={{ color: "red", marginBottom: "15px", fontSize: "14px" }}>
           {error}
         </p>
       )}
 
       <form onSubmit={handleLogin}>
-        {/* EMAIL */}
         <input
           type="email"
           placeholder="Email"
@@ -101,7 +98,6 @@ export default function LoginPage() {
           }}
         />
 
-        {/* PASSWORD */}
         <input
           type="password"
           placeholder="Password"
@@ -117,7 +113,6 @@ export default function LoginPage() {
           }}
         />
 
-        {/* BUTTON */}
         <button
           type="submit"
           disabled={loading}

@@ -3,11 +3,16 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/utils/api";
-import { safeText, getImageUrl, safeArray } from "@/utils/normalize";
+import {
+  safeText,
+  getImageUrl,
+  safeArray,
+} from "@/utils/normalize";
 
 export default function MagazinesPage() {
   const [magazines, setMagazines] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
   useEffect(() => {
     fetchMagazines();
@@ -18,13 +23,11 @@ export default function MagazinesPage() {
     try {
       setLoading(true);
 
-      const data = await api("/magazines", {
-        method: "GET",
-      });
+      const data = await api("/magazines");
 
       setMagazines(safeArray(data?.data));
-    } catch (err) {
-      console.error("Fetch magazines error:", err);
+    } catch (error) {
+      console.error("Fetch magazines error:", error);
       setMagazines([]);
     } finally {
       setLoading(false);
@@ -32,7 +35,7 @@ export default function MagazinesPage() {
   };
 
   /* ================= DELETE MAGAZINE ================= */
-  const deleteMagazine = async (id) => {
+  const handleDelete = async (id) => {
     const confirmDelete = window.confirm(
       "Are you sure you want to delete this magazine?"
     );
@@ -40,19 +43,27 @@ export default function MagazinesPage() {
     if (!confirmDelete) return;
 
     try {
-      await api(`/magazines/${id}`, {
+      setDeletingId(id);
+
+      const data = await api(`/magazines/${id}`, {
         method: "DELETE",
       });
 
-      alert("Magazine deleted successfully ✔");
+      if (!data?.success) {
+        alert(data?.message || "Failed to delete magazine");
+        return;
+      }
 
-      // instant UI update
       setMagazines((prev) =>
         prev.filter((mag) => (mag._id || mag.id) !== id)
       );
-    } catch (err) {
-      console.error("Delete magazine error:", err);
-      alert(err.message || "Delete failed");
+
+      alert("Magazine deleted successfully ✔");
+    } catch (error) {
+      console.error("Delete magazine error:", error);
+      alert("Something went wrong while deleting");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -85,21 +96,21 @@ export default function MagazinesPage() {
         </div>
 
         <Link href="/admin/magazines/create">
-          <button
-            className="admin-button"
-            style={{ padding: "12px 20px" }}
-          >
+          <button className="admin-button">
             + Upload Magazine
           </button>
         </Link>
       </div>
 
       {/* INFO CARD */}
-      <div className="admin-card" style={{ marginBottom: "30px" }}>
-        <h2>Published Magazine Editions</h2>
+      <div
+        className="admin-card"
+        style={{ marginBottom: "30px" }}
+      >
+        <h2>Published & Scheduled Magazines</h2>
         <p>
-          Manage all uploaded magazine editions, review covers, and remove
-          outdated publications.
+          Manage uploaded magazines, preview scheduled editions,
+          edit content, and remove outdated publications.
         </p>
       </div>
 
@@ -110,105 +121,192 @@ export default function MagazinesPage() {
         </div>
       ) : magazines.length === 0 ? (
         <div className="empty-state">
-          <h2>No Magazines Yet</h2>
-          <p>Uploaded magazine editions will appear here.</p>
+          <h2>No Magazines Found</h2>
+          <p>Uploaded magazines will appear here.</p>
         </div>
       ) : (
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))",
+            gridTemplateColumns:
+              "repeat(auto-fit,minmax(280px,1fr))",
             gap: "24px",
           }}
         >
-          {magazines.map((mag) => (
-            <div
-              key={mag._id || mag.id}
-              className="admin-card"
-              style={{
-                padding: "0",
-                overflow: "hidden",
-                borderRadius: "18px",
-              }}
-            >
-              {/* IMAGE */}
-              <div style={{ height: "220px", overflow: "hidden" }}>
-                <img
-                  src={getImageUrl(mag.coverImage)}
-                  alt={safeText(mag.title)}
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "cover",
-                  }}
-                />
-              </div>
+          {magazines.map((mag) => {
+            const magId = mag._id || mag.id;
+            const status = String(mag.status || "").toLowerCase();
 
-              {/* CONTENT */}
-              <div style={{ padding: "22px" }}>
-                <span
+            return (
+              <div
+                key={magId}
+                className="admin-card"
+                style={{
+                  padding: "0",
+                  overflow: "hidden",
+                  borderRadius: "18px",
+                }}
+              >
+                {/* IMAGE */}
+                <div
                   style={{
-                    fontSize: "12px",
-                    fontWeight: 700,
-                    color: "#2563eb",
-                    textTransform: "uppercase",
+                    height: "220px",
+                    overflow: "hidden",
                   }}
                 >
-                  Edition
-                </span>
-
-                <h3
-                  style={{
-                    marginTop: "10px",
-                    marginBottom: "10px",
-                    fontSize: "22px",
-                    lineHeight: "1.4",
-                  }}
-                >
-                  {safeText(mag.title)}
-                </h3>
-
-                <p style={{ color: "#64748b", marginBottom: "20px" }}>
-                  {safeText(mag.edition)}
-                </p>
-
-                {/* ACTIONS */}
-                <div style={{ display: "flex", gap: "10px" }}>
-                  <Link
-                    href={`/admin/magazines/${mag._id || mag.id}`}
+                  <img
+                    src={getImageUrl(mag.coverImage)}
+                    alt={safeText(mag.title)}
                     style={{
-                      flex: 1,
-                      textAlign: "center",
-                      padding: "12px",
-                      background: "#2563eb",
-                      color: "#fff",
-                      borderRadius: "10px",
-                      textDecoration: "none",
-                      fontWeight: 600,
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                    }}
+                  />
+                </div>
+
+                {/* CONTENT */}
+                <div style={{ padding: "22px" }}>
+                  {/* STATUS */}
+                  <span
+                    style={{
+                      fontSize: "12px",
+                      fontWeight: "700",
+                      color:
+                        status === "scheduled"
+                          ? "#f59e0b"
+                          : status === "published"
+                          ? "#16a34a"
+                          : "#64748b",
+                      textTransform: "uppercase",
                     }}
                   >
-                    View
-                  </Link>
+                    {safeText(mag.status)}
+                  </span>
 
-                  <button
-                    onClick={() => deleteMagazine(mag._id || mag.id)}
+                  {/* TITLE */}
+                  <h3
                     style={{
-                      flex: 1,
-                      padding: "12px",
-                      background: "#dc2626",
-                      color: "#fff",
-                      border: "none",
-                      borderRadius: "10px",
-                      cursor: "pointer",
-                      fontWeight: 600,
+                      marginTop: "10px",
+                      marginBottom: "10px",
+                      fontSize: "22px",
+                      lineHeight: "1.4",
                     }}
                   >
-                    Delete
-                  </button>
+                    {safeText(mag.title)}
+                  </h3>
+
+                  {/* EDITION */}
+                  <p
+                    style={{
+                      color: "#64748b",
+                      marginBottom: "20px",
+                    }}
+                  >
+                    {safeText(mag.edition)}
+                  </p>
+
+                  {/* SCHEDULE DATE */}
+                  {status === "scheduled" &&
+                    mag.scheduledPublishDate && (
+                      <p
+                        style={{
+                          marginBottom: "15px",
+                          fontSize: "13px",
+                          color: "#f59e0b",
+                          fontWeight: "600",
+                        }}
+                      >
+                        Scheduled for:{" "}
+                        {new Date(
+                          mag.scheduledPublishDate
+                        ).toLocaleString()}
+                      </p>
+                    )}
+
+                  {/* ACTION BUTTONS */}
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1fr 1fr 1fr",
+                      gap: "10px",
+                    }}
+                  >
+                    {/* PREVIEW BUTTON */}
+                    {status === "scheduled" ? (
+                      <Link
+                        href={`/admin/preview/magazines/${magId}`}
+                        style={{
+                          textAlign: "center",
+                          padding: "12px",
+                          background: "#f59e0b",
+                          color: "#fff",
+                          borderRadius: "10px",
+                          textDecoration: "none",
+                          fontWeight: "600",
+                        }}
+                      >
+                        Preview
+                      </Link>
+                    ) : (
+                      <Link
+                        href={`/admin/magazines/edit/${magId}`}
+                        style={{
+                          textAlign: "center",
+                          padding: "12px",
+                          background: "#2563eb",
+                          color: "#fff",
+                          borderRadius: "10px",
+                          textDecoration: "none",
+                          fontWeight: "600",
+                        }}
+                      >
+                        View
+                      </Link>
+                    )}
+
+                    {/* EDIT */}
+                    <Link
+                      href={`/admin/magazines/edit/${magId}`}
+                      style={{
+                        textAlign: "center",
+                        padding: "12px",
+                        background: "#16a34a",
+                        color: "#fff",
+                        borderRadius: "10px",
+                        textDecoration: "none",
+                        fontWeight: "600",
+                      }}
+                    >
+                      Edit
+                    </Link>
+
+                    {/* DELETE */}
+                    <button
+                      onClick={() => handleDelete(magId)}
+                      disabled={deletingId === magId}
+                      style={{
+                        padding: "12px",
+                        background:
+                          deletingId === magId
+                            ? "#fca5a5"
+                            : "#dc2626",
+                        color: "#fff",
+                        border: "none",
+                        borderRadius: "10px",
+                        cursor: "pointer",
+                        fontWeight: "600",
+                      }}
+                    >
+                      {deletingId === magId
+                        ? "Deleting..."
+                        : "Delete"}
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

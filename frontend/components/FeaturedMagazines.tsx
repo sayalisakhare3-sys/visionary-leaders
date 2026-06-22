@@ -4,23 +4,16 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import MagazineCard from "./MagazineCard";
 
-type CategoryType =
-  | string
-  | {
-      _id?: string;
-      id?: string;
-      name: string;
-      slug?: string;
-      description?: string;
-    };
-
 interface Magazine {
-  _id?: string;
-  id?: string;
+  id: number;
   title: string;
   description?: string;
   coverImage?: string;
-  category?: CategoryType;
+  category?: {
+    id?: number;
+    name: string;
+    slug?: string;
+  };
   edition?: string;
 }
 
@@ -58,7 +51,7 @@ export default function FeaturedMagazines({
 
       const data = await response.json();
 
-      const fetchedMagazines = Array.isArray(data?.data)
+      const fetchedMagazines: Magazine[] = Array.isArray(data?.data)
         ? data.data
         : Array.isArray(data)
         ? data
@@ -94,27 +87,13 @@ export default function FeaturedMagazines({
         }}
       >
         <div>
-          <h2
-            style={{
-              fontSize: "2.5rem",
-              marginBottom: "12px",
-              lineHeight: "1.2",
-            }}
-          >
-            Featured{" "}
-            <span className="gradient-text">Magazines</span>
+          <h2 style={{ fontSize: "2.5rem", marginBottom: "12px" }}>
+            Featured <span className="gradient-text">Magazines</span>
           </h2>
 
-          <p
-            style={{
-              maxWidth: "650px",
-              color: "var(--muted)",
-              lineHeight: "1.8",
-            }}
-          >
-            Explore premium editions featuring global leaders,
-            innovation insights, entrepreneurship stories, and
-            future business trends.
+          <p style={{ maxWidth: "650px", color: "var(--muted)" }}>
+            Explore premium editions featuring global leaders, innovation insights,
+            entrepreneurship stories, and future business trends.
           </p>
         </div>
 
@@ -126,7 +105,6 @@ export default function FeaturedMagazines({
             borderRadius: "12px",
             fontWeight: 600,
             background: "var(--card)",
-            transition: "0.3s ease",
             textDecoration: "none",
             color: "var(--text)",
           }}
@@ -140,8 +118,7 @@ export default function FeaturedMagazines({
         <div
           style={{
             display: "grid",
-            gridTemplateColumns:
-              "repeat(auto-fit,minmax(280px,1fr))",
+            gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))",
             gap: "28px",
           }}
         >
@@ -187,31 +164,24 @@ export default function FeaturedMagazines({
           }}
         >
           <h3>No magazines found</h3>
-
-          <p
-            style={{
-              marginTop: "10px",
-              color: "var(--muted)",
-            }}
-          >
+          <p style={{ marginTop: "10px", color: "var(--muted)" }}>
             This category is currently empty.
           </p>
         </div>
       )}
 
-      {/* MAGAZINE GRID */}
+      {/* GRID */}
       {!loading && !error && magazines.length > 0 && (
         <div
           style={{
             display: "grid",
-            gridTemplateColumns:
-              "repeat(auto-fit,minmax(280px,1fr))",
+            gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))",
             gap: "28px",
           }}
         >
-          {magazines.map((magazine, index) => (
+          {magazines.map((magazine) => (
             <MagazineCard
-              key={magazine._id || magazine.id || index}
+              key={magazine.id}
               magazine={magazine}
             />
           ))}

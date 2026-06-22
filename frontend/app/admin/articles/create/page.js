@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-
 import { api } from "@/utils/api";
 
 export default function CreateArticlePage() {
@@ -11,7 +10,7 @@ export default function CreateArticlePage() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  const [status, setStatus] = useState("draft");
+  const [status, setStatus] = useState("DRAFT");
   const [scheduledPublishDate, setScheduledPublishDate] = useState("");
 
   const [featuredImage, setFeaturedImage] = useState(null);
@@ -33,23 +32,16 @@ export default function CreateArticlePage() {
     fetchCategories();
   }, []);
 
-  /* ================= FETCH CATEGORIES ================= */
   const fetchCategories = async () => {
     try {
       const data = await api("/categories");
-
-      const list = Array.isArray(data?.data)
-        ? data.data
-        : [];
-
-      setCategories(list);
+      setCategories(Array.isArray(data?.data) ? data.data : []);
     } catch (error) {
-      console.error("Categories fetch error:", error);
+      console.error(error);
       setCategories([]);
     }
   };
 
-  /* ================= HANDLE CHANGE ================= */
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
 
@@ -59,17 +51,37 @@ export default function CreateArticlePage() {
     }));
   };
 
-  /* ================= SUBMIT ARTICLE ================= */
+  /* ================= PREVIEW (ALWAYS VISIBLE) ================= */
+  const handlePreview = () => {
+    if (!formData.title || !formData.summary || !formData.content) {
+      alert("Fill Title, Summary and Content first");
+      return;
+    }
+
+    const previewData = {
+      ...formData,
+      status,
+      scheduledPublishDate,
+      featuredImage: featuredImage
+        ? URL.createObjectURL(featuredImage)
+        : null,
+    };
+
+    localStorage.setItem(
+      "articlePreview",
+      JSON.stringify(previewData)
+    );
+
+    window.open("/admin/preview/article", "_blank");
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     try {
       setLoading(true);
 
-      const token =
-        typeof window !== "undefined"
-          ? localStorage.getItem("token")
-          : null;
+      const token = localStorage.getItem("token");
 
       if (!token) {
         alert("Please login again");
@@ -79,39 +91,39 @@ export default function CreateArticlePage() {
 
       const articleData = new FormData();
 
-      /* append normal fields */
-      Object.entries(formData).forEach(([key, value]) => {
-        if (key === "tags") {
-          articleData.append(
-            "tags",
-            JSON.stringify(
-              value
-                .split(",")
-                .map((t) => t.trim())
-                .filter(Boolean)
-            )
-          );
-        } else {
-          articleData.append(key, value);
-        }
-      });
+      articleData.append("title", formData.title);
+      articleData.append("slug", formData.slug);
+      articleData.append("summary", formData.summary);
+      articleData.append("authorId", formData.authorId);
+      articleData.append("categoryId", formData.categoryId);
+      articleData.append("content", formData.content);
+      articleData.append("seoTitle", formData.seoTitle);
+      articleData.append("seoDescription", formData.seoDescription);
+      articleData.append("featured", String(formData.featured));
 
-      /* status handling */
+      articleData.append(
+        "tags",
+        JSON.stringify(
+          formData.tags
+            .split(",")
+            .map((t) => t.trim())
+            .filter(Boolean)
+        )
+      );
+
       articleData.append("status", status);
 
-      if (status === "scheduled") {
+      if (status === "SCHEDULED" && scheduledPublishDate) {
         articleData.append(
           "scheduledPublishDate",
-          scheduledPublishDate
+          new Date(scheduledPublishDate).toISOString()
         );
       }
 
-      /* image upload */
       if (featuredImage) {
         articleData.append("featuredImage", featuredImage);
       }
 
-      /* API CALL (IMPORTANT FIX) */
       const data = await api("/articles", {
         method: "POST",
         body: articleData,
@@ -127,8 +139,9 @@ export default function CreateArticlePage() {
 
       alert("Article created successfully ✔");
       router.push("/admin/articles");
+
     } catch (error) {
-      console.error("Create article error:", error);
+      console.error(error);
       alert(error.message || "Something went wrong");
     } finally {
       setLoading(false);
@@ -140,6 +153,7 @@ export default function CreateArticlePage() {
       <h1 className="admin-title">Create Article</h1>
 
       <form onSubmit={handleSubmit} className="admin-form">
+
         <label>Title</label>
         <input
           name="title"
@@ -186,7 +200,7 @@ export default function CreateArticlePage() {
         >
           <option value="">Select Category</option>
           {categories.map((c) => (
-            <option key={c.id || c._id} value={c.id || c._id}>
+            <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
@@ -241,12 +255,12 @@ export default function CreateArticlePage() {
           onChange={(e) => setStatus(e.target.value)}
           className="admin-select"
         >
-          <option value="draft">Draft</option>
-          <option value="scheduled">Scheduled</option>
-          <option value="published">Published</option>
+          <option value="DRAFT">Draft</option>
+          <option value="SCHEDULED">Scheduled</option>
+          <option value="PUBLISHED">Published</option>
         </select>
 
-        {status === "scheduled" && (
+        {status === "SCHEDULED" && (
           <>
             <label>Schedule Date</label>
             <input
@@ -255,17 +269,45 @@ export default function CreateArticlePage() {
               onChange={(e) =>
                 setScheduledPublishDate(e.target.value)
               }
+              className="admin-input"
             />
           </>
         )}
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="admin-button"
+        {/* BUTTONS */}
+        <div
+          style={{
+            display: "flex",
+            gap: "12px",
+            marginTop: "20px",
+          }}
         >
-          {loading ? "Creating..." : "Create Article"}
-        </button>
+          <button
+            type="submit"
+            disabled={loading}
+            className="admin-button"
+          >
+            {loading ? "Creating..." : "Create Article"}
+          </button>
+
+          {/* ✅ ALWAYS VISIBLE PREVIEW */}
+          <button
+            type="button"
+            onClick={handlePreview}
+            style={{
+              background: "#f59e0b",
+              color: "#fff",
+              border: "none",
+              padding: "12px 18px",
+              borderRadius: "8px",
+              cursor: "pointer",
+              fontWeight: "600",
+            }}
+          >
+            Preview
+          </button>
+        </div>
+
       </form>
     </div>
   );

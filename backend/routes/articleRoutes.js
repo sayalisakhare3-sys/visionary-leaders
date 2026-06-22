@@ -5,6 +5,7 @@ const {
   createArticle,
   getArticles,
   getArticleById,
+  getPreviewArticle,
   updateArticle,
   deleteArticle,
   getScheduledArticles,
@@ -27,6 +28,13 @@ router.get(
   getScheduledArticles
 );
 
+// Preview scheduled article
+router.get(
+  "/preview/:id",
+  protect,
+  getPreviewArticle
+);
+
 // Publish article immediately
 router.put(
   "/publish/:id",
@@ -41,7 +49,7 @@ router.put(
   archiveArticle
 );
 
-// Get single article (KEEP LAST among GET routes)
+// Get single article
 router.get("/:id", getArticleById);
 
 /* ================= PROTECTED CRUD ================= */

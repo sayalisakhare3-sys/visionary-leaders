@@ -17,7 +17,9 @@ export default function NewsAdminPage() {
     try {
       setLoading(true);
 
-      const response = await fetch("http://localhost:5000/api/news");
+      const response = await fetch(
+        "http://localhost:5000/api/news"
+      );
 
       if (!response.ok) {
         throw new Error("Failed to fetch news");
@@ -64,11 +66,9 @@ export default function NewsAdminPage() {
 
       alert("News deleted successfully ✔");
 
-      // SAFE ID HANDLING (Prisma + Mongo support)
       setNews((prev) =>
         prev.filter(
-          (item) =>
-            (item.id || item._id) !== id
+          (item) => (item.id || item._id) !== id
         )
       );
     } catch (error) {
@@ -90,9 +90,7 @@ export default function NewsAdminPage() {
           marginBottom: "25px",
         }}
       >
-        <h1 className="admin-title">
-          News Management
-        </h1>
+        <h1 className="admin-title">News Management</h1>
 
         <Link href="/admin/news/create">
           <button className="admin-button">
@@ -101,69 +99,105 @@ export default function NewsAdminPage() {
         </Link>
       </div>
 
-      {/* EMPTY STATE */}
-      {!loading && news.length === 0 && (
+      {/* LOADING */}
+      {loading ? (
+        <div className="admin-card">
+          <p>Loading news...</p>
+        </div>
+      ) : news.length === 0 ? (
         <div className="empty-state">
           <h2>No News Found</h2>
           <p>
             News articles will appear here after publishing.
           </p>
         </div>
-      )}
-
-      {/* LOADING */}
-      {loading ? (
-        <div className="admin-card">
-          <p>Loading news...</p>
-        </div>
       ) : (
-        news.length > 0 && (
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Title</th>
-                <th>Category</th>
-                <th>Source</th>
-                <th>Date</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Category</th>
+              <th>Source</th>
+              <th>Status</th>
+              <th>Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
 
-            <tbody>
-              {news.map((item) => {
-                const id = item.id || item._id;
+          <tbody>
+            {news.map((item) => {
+              const id = item.id || item._id;
+              const status = String(
+                item.status || ""
+              ).toLowerCase();
 
-                return (
-                  <tr key={id}>
-                    <td>
-                      {item.title || "Untitled"}
-                    </td>
+              return (
+                <tr key={id}>
+                  {/* TITLE */}
+                  <td>{item.title || "Untitled"}</td>
 
-                    <td>
-                      {item.category || "N/A"}
-                    </td>
+                  {/* CATEGORY */}
+                  <td>{item.category || "N/A"}</td>
 
-                    <td>
-                      {item.source || "N/A"}
-                    </td>
+                  {/* SOURCE */}
+                  <td>{item.source || "N/A"}</td>
 
-                    <td>
-                      {item.createdAt
-                        ? new Date(item.createdAt).toLocaleDateString()
-                        : "N/A"}
-                    </td>
+                  {/* STATUS */}
+                  <td>
+                    <span
+                      style={{
+                        padding: "6px 10px",
+                        borderRadius: "6px",
+                        fontSize: "12px",
+                        fontWeight: "600",
+                        color: "#fff",
+                        background:
+                          status === "published"
+                            ? "#16a34a"
+                            : status === "scheduled"
+                            ? "#f59e0b"
+                            : "#64748b",
+                      }}
+                    >
+                      {item.status || "draft"}
+                    </span>
+                  </td>
 
-                    <td>
-                      <div
-                        style={{
-                          display: "flex",
-                          gap: "10px",
-                        }}
-                      >
-                        <Link href={`/admin/news/edit/${id}`}>
+                  {/* DATE */}
+                  <td>
+                    {status === "scheduled" &&
+                    item.scheduledPublishDate
+                      ? new Date(
+                          item.scheduledPublishDate
+                        ).toLocaleString()
+                      : item.publishDate
+                      ? new Date(
+                          item.publishDate
+                        ).toLocaleDateString()
+                      : item.createdAt
+                      ? new Date(
+                          item.createdAt
+                        ).toLocaleDateString()
+                      : "N/A"}
+                  </td>
+
+                  {/* ACTIONS */}
+                  <td>
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: "10px",
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      {/* PREVIEW BUTTON */}
+                      {status === "scheduled" && (
+                        <Link
+                          href={`/admin/preview/news/${id}`}
+                        >
                           <button
                             style={{
-                              background: "#16a34a",
+                              background: "#f59e0b",
                               color: "#fff",
                               border: "none",
                               padding: "8px 12px",
@@ -171,18 +205,18 @@ export default function NewsAdminPage() {
                               cursor: "pointer",
                             }}
                           >
-                            Edit
+                            Preview
                           </button>
                         </Link>
+                      )}
 
+                      {/* EDIT */}
+                      <Link
+                        href={`/admin/news/edit/${id}`}
+                      >
                         <button
-                          onClick={() => deleteNews(id)}
-                          disabled={deletingId === id}
                           style={{
-                            background:
-                              deletingId === id
-                                ? "#fca5a5"
-                                : "#dc2626",
+                            background: "#16a34a",
                             color: "#fff",
                             border: "none",
                             padding: "8px 12px",
@@ -190,18 +224,37 @@ export default function NewsAdminPage() {
                             cursor: "pointer",
                           }}
                         >
-                          {deletingId === id
-                            ? "Deleting..."
-                            : "Delete"}
+                          Edit
                         </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )
+                      </Link>
+
+                      {/* DELETE */}
+                      <button
+                        onClick={() => deleteNews(id)}
+                        disabled={deletingId === id}
+                        style={{
+                          background:
+                            deletingId === id
+                              ? "#fca5a5"
+                              : "#dc2626",
+                          color: "#fff",
+                          border: "none",
+                          padding: "8px 12px",
+                          borderRadius: "6px",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {deletingId === id
+                          ? "Deleting..."
+                          : "Delete"}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       )}
     </div>
   );

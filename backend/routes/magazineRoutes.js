@@ -8,6 +8,8 @@ const {
   createMagazine,
   getMagazines,
   getMagazineById,
+  getPreviewMagazine,
+  getScheduledMagazines,
   updateMagazine,
   deleteMagazine,
 } = require("../controllers/magazineController");
@@ -27,16 +29,24 @@ const magazineUploadFields = uploadMagazine.fields([
 /* ================= PUBLIC ROUTES ================= */
 
 // Get all magazines
+router.get("/", getMagazines);
+
+// Get scheduled magazines
 router.get(
-  "/",
-  getMagazines
+  "/scheduled/list",
+  protect,
+  getScheduledMagazines
+);
+
+// Preview scheduled magazine
+router.get(
+  "/preview/:id",
+  protect,
+  getPreviewMagazine
 );
 
 // Get single magazine
-router.get(
-  "/:id",
-  getMagazineById
-);
+router.get("/:id", getMagazineById);
 
 /* ================= PROTECTED ROUTES ================= */
 

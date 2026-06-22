@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { api } from "@/utils/api";
 
 export default function EditNewsPage() {
   const params = useParams();
@@ -12,6 +13,9 @@ export default function EditNewsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  const [scheduledPublishDate, setScheduledPublishDate] =
+    useState("");
+
   const [formData, setFormData] = useState({
     title: "",
     summary: "",
@@ -19,6 +23,8 @@ export default function EditNewsPage() {
     image: "",
     category: "",
     source: "",
+    author: "",
+    status: "draft",
   });
 
   /* ================= FETCH NEWS ================= */
@@ -30,15 +36,7 @@ export default function EditNewsPage() {
     try {
       setLoading(true);
 
-      const response = await fetch(
-        `http://localhost:5000/api/news/${id}`
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch news");
-      }
-
-      const data = await response.json();
+      const data = await api(`/news/${id}`);
 
       if (data?.success && data?.data) {
         const n = data.data;
@@ -50,11 +48,21 @@ export default function EditNewsPage() {
           image: n.image || "",
           category: n.category || "",
           source: n.source || "",
+          author: n.author || "",
+          status: n.status
+            ? n.status.toLowerCase()
+            : "draft",
         });
+
+        if (n.scheduledPublishDate) {
+          setScheduledPublishDate(
+            new Date(n.scheduledPublishDate)
+              .toISOString()
+              .slice(0, 16)
+          );
+        }
       } else {
-        throw new Error(
-          data?.message || "News not found"
-        );
+        throw new Error(data?.message || "News not found");
       }
     } catch (error) {
       console.error("Fetch news error:", error);
@@ -81,27 +89,32 @@ export default function EditNewsPage() {
     try {
       setSaving(true);
 
-      const response = await fetch(
-        `http://localhost:5000/api/news/${id}`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(formData),
-        }
-      );
+      const payload = {
+        ...formData,
+      };
 
-      const data = await response.json();
+      if (
+        formData.status === "scheduled" &&
+        scheduledPublishDate
+      ) {
+        payload.scheduledPublishDate =
+          new Date(scheduledPublishDate).toISOString();
+      } else {
+        payload.scheduledPublishDate = null;
+      }
 
-      if (!response.ok || !data?.success) {
+      const data = await api(`/news/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      });
+
+      if (!data?.success) {
         throw new Error(
           data?.message || "Failed to update news"
         );
       }
 
       alert("News updated successfully ✔");
-
       router.push("/admin/news");
     } catch (error) {
       console.error("Update news error:", error);
@@ -111,7 +124,12 @@ export default function EditNewsPage() {
     }
   };
 
-  /* ================= LOADING STATE ================= */
+  /* ================= PREVIEW ================= */
+  const handlePreview = () => {
+    window.open(`/preview/news/${id}`, "_blank");
+  };
+
+  /* ================= LOADING ================= */
   if (loading) {
     return (
       <div style={{ padding: "30px" }}>
@@ -140,7 +158,6 @@ export default function EditNewsPage() {
           gap: "20px",
         }}
       >
-        {/* TITLE */}
         <input
           type="text"
           name="title"
@@ -151,7 +168,6 @@ export default function EditNewsPage() {
           style={inputStyle}
         />
 
-        {/* CATEGORY */}
         <input
           type="text"
           name="category"
@@ -161,7 +177,6 @@ export default function EditNewsPage() {
           style={inputStyle}
         />
 
-        {/* SOURCE */}
         <input
           type="text"
           name="source"
@@ -171,7 +186,15 @@ export default function EditNewsPage() {
           style={inputStyle}
         />
 
-        {/* IMAGE */}
+        <input
+          type="text"
+          name="author"
+          placeholder="Author"
+          value={formData.author}
+          onChange={handleChange}
+          style={inputStyle}
+        />
+
         <input
           type="text"
           name="image"
@@ -181,7 +204,6 @@ export default function EditNewsPage() {
           style={inputStyle}
         />
 
-        {/* SUMMARY */}
         <textarea
           name="summary"
           placeholder="Summary"
@@ -191,7 +213,6 @@ export default function EditNewsPage() {
           style={textareaStyle}
         />
 
-        {/* CONTENT */}
         <textarea
           name="content"
           placeholder="Content"
@@ -201,19 +222,45 @@ export default function EditNewsPage() {
           style={textareaStyle}
         />
 
-        {/* BUTTON */}
+        {/* STATUS */}
+        <select
+          name="status"
+          value={formData.status}
+          onChange={handleChange}
+          style={inputStyle}
+        >
+          <option value="draft">Draft</option>
+          <option value="scheduled">Scheduled</option>
+          <option value="published">Published</option>
+        </select>
+
+        {/* SCHEDULE DATE */}
+        {formData.status === "scheduled" && (
+          <>
+            <input
+              type="datetime-local"
+              value={scheduledPublishDate}
+              onChange={(e) =>
+                setScheduledPublishDate(e.target.value)
+              }
+              style={inputStyle}
+              required
+            />
+
+            <button
+              type="button"
+              onClick={handlePreview}
+              style={previewButtonStyle}
+            >
+              Preview Scheduled News
+            </button>
+          </>
+        )}
+
         <button
           type="submit"
           disabled={saving}
-          style={{
-            background: "#2563eb",
-            color: "#fff",
-            border: "none",
-            padding: "14px",
-            borderRadius: "8px",
-            cursor: "pointer",
-            fontWeight: "bold",
-          }}
+          style={buttonStyle}
         >
           {saving ? "Updating..." : "Update News"}
         </button>
@@ -233,4 +280,24 @@ const textareaStyle = {
   padding: "12px",
   border: "1px solid #ddd",
   borderRadius: "8px",
+};
+
+const buttonStyle = {
+  background: "#2563eb",
+  color: "#fff",
+  border: "none",
+  padding: "14px",
+  borderRadius: "8px",
+  cursor: "pointer",
+  fontWeight: "bold",
+};
+
+const previewButtonStyle = {
+  background: "#16a34a",
+  color: "#fff",
+  border: "none",
+  padding: "12px",
+  borderRadius: "8px",
+  cursor: "pointer",
+  fontWeight: "bold",
 };

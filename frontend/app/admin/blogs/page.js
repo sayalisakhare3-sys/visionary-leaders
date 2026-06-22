@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-
 import { api } from "@/utils/api";
 import { safeText } from "@/utils/normalize";
 
@@ -22,11 +21,7 @@ export default function BlogsAdminPage() {
 
       const data = await api("/blogs");
 
-      if (Array.isArray(data?.data)) {
-        setBlogs(data.data);
-      } else {
-        setBlogs([]);
-      }
+      setBlogs(Array.isArray(data?.data) ? data.data : []);
     } catch (error) {
       console.error("FETCH BLOG ERROR:", error);
       setBlogs([]);
@@ -57,7 +52,6 @@ export default function BlogsAdminPage() {
 
       alert("Blog deleted successfully ✔");
 
-      // instant UI update (no refetch needed)
       setBlogs((prev) =>
         prev.filter((blog) => (blog.id || blog._id) !== id)
       );
@@ -104,57 +98,100 @@ export default function BlogsAdminPage() {
               <th>Title</th>
               <th>Author</th>
               <th>Category</th>
+              <th>Status</th>
+              <th>Scheduled For</th>
               <th>Actions</th>
             </tr>
           </thead>
 
           <tbody>
-            {blogs.map((blog) => (
-              <tr key={blog.id || blog._id}>
-                <td>{safeText(blog.title)}</td>
-                <td>{safeText(blog.author)}</td>
-                <td>{safeText(blog.category)}</td>
+            {blogs.map((blog) => {
+              const blogId = blog.id || blog._id;
 
-                <td>
-                  <div style={{ display: "flex", gap: "10px" }}>
-                    <Link
-                      href={`/admin/blogs/edit/${blog.id || blog._id}`}
+              const isScheduled =
+                blog.status?.toLowerCase() === "scheduled";
+
+              return (
+                <tr key={blogId}>
+                  <td>{safeText(blog.title)}</td>
+                  <td>{safeText(blog.author)}</td>
+                  <td>{safeText(blog.category)}</td>
+                  <td>{safeText(blog.status)}</td>
+
+                  <td>
+                    {isScheduled && blog.scheduledPublishDate
+                      ? new Date(
+                          blog.scheduledPublishDate
+                        ).toLocaleString()
+                      : "-"}
+                  </td>
+
+                  <td>
+                    <div
                       style={{
-                        background: "#f59e0b",
-                        color: "#fff",
-                        padding: "8px 14px",
-                        borderRadius: "8px",
-                        textDecoration: "none",
-                        fontWeight: "600",
+                        display: "flex",
+                        gap: "10px",
+                        flexWrap: "wrap",
                       }}
                     >
-                      Edit
-                    </Link>
+                      {/* PREVIEW BUTTON */}
+                      {isScheduled && (
+                        <Link
+                          href={`/admin/preview/blogs/${blogId}`}
+                          style={{
+                            background: "#2563eb",
+                            color: "#fff",
+                            padding: "8px 14px",
+                            borderRadius: "8px",
+                            textDecoration: "none",
+                            fontWeight: "600",
+                          }}
+                        >
+                          Preview
+                        </Link>
+                      )}
 
-                    <button
-                      onClick={() => deleteBlog(blog.id || blog._id)}
-                      disabled={deletingId === (blog.id || blog._id)}
-                      style={{
-                        background:
-                          deletingId === (blog.id || blog._id)
-                            ? "#fca5a5"
-                            : "#dc2626",
-                        color: "#fff",
-                        border: "none",
-                        padding: "8px 14px",
-                        borderRadius: "8px",
-                        cursor: "pointer",
-                        fontWeight: "600",
-                      }}
-                    >
-                      {deletingId === (blog.id || blog._id)
-                        ? "Deleting..."
-                        : "Delete"}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
+                      {/* EDIT BUTTON */}
+                      <Link
+                        href={`/admin/blogs/edit/${blogId}`}
+                        style={{
+                          background: "#f59e0b",
+                          color: "#fff",
+                          padding: "8px 14px",
+                          borderRadius: "8px",
+                          textDecoration: "none",
+                          fontWeight: "600",
+                        }}
+                      >
+                        Edit
+                      </Link>
+
+                      {/* DELETE BUTTON */}
+                      <button
+                        onClick={() => deleteBlog(blogId)}
+                        disabled={deletingId === blogId}
+                        style={{
+                          background:
+                            deletingId === blogId
+                              ? "#fca5a5"
+                              : "#dc2626",
+                          color: "#fff",
+                          border: "none",
+                          padding: "8px 14px",
+                          borderRadius: "8px",
+                          cursor: "pointer",
+                          fontWeight: "600",
+                        }}
+                      >
+                        {deletingId === blogId
+                          ? "Deleting..."
+                          : "Delete"}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       )}

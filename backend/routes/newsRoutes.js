@@ -5,6 +5,8 @@ const {
   createNews,
   getNews,
   getNewsById,
+  getPreviewNews,
+  getScheduledNews,
   updateNews,
   deleteNews,
 } = require("../controllers/newsController");
@@ -14,16 +16,24 @@ const protect = require("../middleware/authMiddleware");
 /* ================= PUBLIC ROUTES ================= */
 
 // Get all news
+router.get("/", getNews);
+
+// Get scheduled news
 router.get(
-  "/",
-  getNews
+  "/scheduled/list",
+  protect,
+  getScheduledNews
+);
+
+// Preview scheduled news
+router.get(
+  "/preview/:id",
+  protect,
+  getPreviewNews
 );
 
 // Get single news
-router.get(
-  "/:id",
-  getNewsById
-);
+router.get("/:id", getNewsById);
 
 /* ================= PROTECTED ROUTES ================= */
 

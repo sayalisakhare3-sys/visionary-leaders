@@ -5,6 +5,8 @@ const {
   createBlog,
   getBlogs,
   getBlogById,
+  getPreviewBlog,
+  getScheduledBlogs,
   updateBlog,
   deleteBlog,
 } = require("../controllers/blogController");
@@ -15,6 +17,20 @@ const protect = require("../middleware/authMiddleware");
 
 // Get all blogs
 router.get("/", getBlogs);
+
+// Get scheduled blogs
+router.get(
+  "/scheduled/list",
+  protect,
+  getScheduledBlogs
+);
+
+// Preview scheduled blog
+router.get(
+  "/preview/:id",
+  protect,
+  getPreviewBlog
+);
 
 // Get single blog
 router.get("/:id", getBlogById);

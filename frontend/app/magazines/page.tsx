@@ -6,10 +6,11 @@ import { useSearchParams } from "next/navigation";
 import "./../../styles/pages.css";
 
 type Magazine = {
-  _id: string;
+  id: number;
   title: string;
   description?: string;
   coverImage?: string;
+  slug?: string;
 };
 
 export default function MagazinesPage() {
@@ -25,12 +26,16 @@ export default function MagazinesPage() {
 
       let url = "http://localhost:5000/api/magazines";
 
-      // CATEGORY FILTER
       if (category && category !== "All") {
         url += `?category=${encodeURIComponent(category)}`;
       }
 
       const res = await fetch(url);
+
+      if (!res.ok) {
+        throw new Error("Failed to fetch magazines");
+      }
+
       const data = await res.json();
 
       setMagazines(Array.isArray(data?.data) ? data.data : []);
@@ -53,9 +58,7 @@ export default function MagazinesPage() {
         <p className="page-badge">Premium Editions</p>
 
         <h1 className="gradient-text">
-          {category === "All"
-            ? "Our Magazines"
-            : `${category} Magazines`}
+          {category === "All" ? "Our Magazines" : `${category} Magazines`}
         </h1>
 
         <p>
@@ -85,7 +88,7 @@ export default function MagazinesPage() {
           >
             {magazines.map((mag) => (
               <div
-                key={mag._id}
+                key={mag.id}
                 style={{
                   borderRadius: "18px",
                   overflow: "hidden",
@@ -159,7 +162,7 @@ export default function MagazinesPage() {
                   </p>
 
                   <Link
-                    href={`/magazines/${mag._id}`}
+                    href={`/magazines/${mag.id}`}
                     style={{
                       display: "inline-block",
                       padding: "12px 18px",

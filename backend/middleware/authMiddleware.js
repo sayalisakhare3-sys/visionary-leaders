@@ -31,11 +31,12 @@ const protect = async (req, res, next) => {
       });
     }
 
-    /* ================= SECRET CHECK ================= */
+    /* ================= SECRET ================= */
     const secret = process.env.JWT_SECRET;
 
     if (!secret) {
       console.error("❌ JWT_SECRET missing in .env");
+
       return res.status(500).json({
         success: false,
         message: "Server configuration error",
@@ -43,33 +44,21 @@ const protect = async (req, res, next) => {
     }
 
     /* ================= VERIFY TOKEN ================= */
-    let decoded;
+    const decoded = jwt.verify(token, secret);
 
-    try {
-      decoded = jwt.verify(token, secret);
-    } catch (error) {
-      console.error("JWT VERIFY ERROR:", error.message);
-
-      return res.status(401).json({
-        success: false,
-        message: "Invalid or expired token",
-      });
-    }
-
-    /* ================= EXTRACT USER ID ================= */
-    const userId = decoded.id || decoded.userId;
-
-    if (!userId) {
+    if (!decoded?.id) {
       return res.status(401).json({
         success: false,
         message: "Invalid token payload",
       });
     }
 
+    const userId = Number(decoded.id); // ✅ FIXED (Prisma expects Int)
+
     /* ================= FIND USER ================= */
     const user = await prisma.user.findUnique({
       where: {
-        id: String(userId),
+        id: userId,
       },
       select: {
         id: true,
@@ -91,9 +80,9 @@ const protect = async (req, res, next) => {
 
     next();
   } catch (error) {
-    console.error("🔥 AUTH MIDDLEWARE ERROR:", error);
+    console.error("🔥 AUTH ERROR:", error.message);
 
-    return res.status(500).json({
+    return res.status(401).json({
       success: false,
       message: "Authentication failed",
     });

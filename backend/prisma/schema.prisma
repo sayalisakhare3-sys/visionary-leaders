@@ -4,19 +4,20 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model User {
-  id       Int      @id @default(autoincrement())
-  name     String
-  email    String   @unique
-  password String
-  role     UserRole @default(ADMIN)
+  id        Int       @id @default(autoincrement())
+  name      String
+  email     String    @unique
+  password  String
+  role      UserRole  @default(ADMIN)
 
-  articles Article[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  articles  Article[]
 }
 
 model Category {
@@ -24,57 +25,103 @@ model Category {
   name        String
   slug        String    @unique
   description String?
+
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+
   articles    Article[]
 }
 
 model Article {
-  id      Int    @id @default(autoincrement())
-  title   String
-  slug    String @unique
-  summary String
-  content String
+  id                   Int       @id @default(autoincrement())
+  title                String
+  slug                 String    @unique
+  summary              String?
+  content              String
 
-  categoryId Int
-  authorId   Int
+  seoTitle             String?
+  seoDescription       String?
+  tags                 Json?
 
-  category Category @relation(fields: [categoryId], references: [id])
-  author   User     @relation(fields: [authorId], references: [id])
+  featured             Boolean   @default(false)
+  featuredImage        String?
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  status               String    @default("DRAFT")
+  publishDate          DateTime?
+  scheduledPublishDate DateTime?
+
+  categoryId           Int
+  authorId             Int
+
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  author               User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  category             Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
 }
 
 model Magazine {
-  id        Int      @id @default(autoincrement())
-  title     String
-  slug      String   @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
+  id                   Int       @id @default(autoincrement())
+  title                String
+  slug                 String    @unique
+  edition              String?
+  description          String?
 
-model Subscriber {
-  id        String   @id @default(uuid())
-  email     String   @unique
-  createdAt DateTime @default(now())
+  coverImage           String?
+  pdfUrl               String?
+
+  featured             Boolean   @default(false)
+
+  status               String    @default("DRAFT")
+  publishDate          DateTime?
+  scheduledPublishDate DateTime?
+
+  categoryId           Int?
+
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 }
 
 model Blog {
-  id        Int      @id @default(autoincrement())
-  title     String
-  excerpt   String
-  content   String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                   Int       @id @default(autoincrement())
+  title                String
+  excerpt              String
+  content              String
+
+  image                String?
+  author               String?
+  category             String?
+
+  status               String    @default("DRAFT")
+  publishDate          DateTime?
+  scheduledPublishDate DateTime?
+
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 }
 
 model News {
-  id        Int      @id @default(autoincrement())
-  title     String
-  content   String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                   Int       @id @default(autoincrement())
+  title                String
+  content              String
+
+  image                String?
+  author               String?
+  category             String?
+  source               String?
+
+  status               String    @default("DRAFT")
+  publishDate          DateTime?
+  scheduledPublishDate DateTime?
+
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+}
+
+model Subscriber {
+  id        String    @id @default(uuid())
+  email     String    @unique
+  createdAt DateTime  @default(now())
 }
 
 enum UserRole {

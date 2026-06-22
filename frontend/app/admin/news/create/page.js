@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { api } from "@/utils/api";
 
 export default function CreateNewsPage() {
   const router = useRouter();
@@ -13,8 +14,11 @@ export default function CreateNewsPage() {
     image: "",
     category: "",
     source: "",
+    author: "",
   });
 
+  const [status, setStatus] = useState("DRAFT");
+  const [scheduledPublishDate, setScheduledPublishDate] = useState("");
   const [loading, setLoading] = useState(false);
 
   /* ================= HANDLE CHANGE ================= */
@@ -27,35 +31,54 @@ export default function CreateNewsPage() {
     }));
   };
 
-  /* ================= HANDLE SUBMIT ================= */
+  /* ================= PREVIEW ================= */
+  const handlePreview = () => {
+    const previewData = {
+      ...formData,
+      status,
+      scheduledPublishDate: scheduledPublishDate || null,
+      type: "news",
+    };
+
+    localStorage.setItem(
+      "newsPreview",
+      JSON.stringify(previewData)
+    );
+
+    window.open("/admin/preview/news1", "_blank");
+  };
+
+  /* ================= SUBMIT ================= */
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     try {
       setLoading(true);
 
-      const response = await fetch(
-        "http://localhost:5000/api/news",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(formData),
-        }
-      );
+      const payload = {
+        ...formData,
+        status,
+      };
 
-      const data = await response.json();
+      if (status === "SCHEDULED" && scheduledPublishDate) {
+        payload.scheduledPublishDate = new Date(
+          scheduledPublishDate
+        ).toISOString();
+      } else {
+        payload.scheduledPublishDate = null;
+      }
 
-      if (!response.ok || !data?.success) {
-        throw new Error(
-          data?.message || "Failed to create news"
-        );
+      const data = await api("/news", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+
+      if (!data?.success) {
+        throw new Error(data?.message || "Failed to create news");
       }
 
       alert("News created successfully ✔");
 
-      // redirect after success
       router.push("/admin/news");
     } catch (error) {
       console.error("Create news error:", error);
@@ -67,22 +90,15 @@ export default function CreateNewsPage() {
 
   return (
     <div>
-      {/* PAGE TITLE */}
-      <h1 className="admin-title">
-        Create News
-      </h1>
+      <h1 className="admin-title">Create News</h1>
 
-      {/* FORM CARD */}
-      <form
-        onSubmit={handleSubmit}
-        className="admin-form"
-      >
+      <form onSubmit={handleSubmit} className="admin-form">
+
         {/* TITLE */}
         <label>News Title</label>
         <input
           type="text"
           name="title"
-          placeholder="Enter News Title"
           value={formData.title}
           onChange={handleChange}
           className="admin-input"
@@ -94,7 +110,6 @@ export default function CreateNewsPage() {
         <input
           type="text"
           name="category"
-          placeholder="Business"
           value={formData.category}
           onChange={handleChange}
           className="admin-input"
@@ -105,18 +120,26 @@ export default function CreateNewsPage() {
         <input
           type="text"
           name="source"
-          placeholder="Reuters"
           value={formData.source}
           onChange={handleChange}
           className="admin-input"
         />
 
-        {/* IMAGE URL */}
+        {/* AUTHOR */}
+        <label>Author</label>
+        <input
+          type="text"
+          name="author"
+          value={formData.author}
+          onChange={handleChange}
+          className="admin-input"
+        />
+
+        {/* IMAGE */}
         <label>Image URL</label>
         <input
           type="text"
           name="image"
-          placeholder="https://example.com/image.jpg"
           value={formData.image}
           onChange={handleChange}
           className="admin-input"
@@ -126,34 +149,87 @@ export default function CreateNewsPage() {
         <label>Summary</label>
         <textarea
           name="summary"
-          placeholder="Short summary of the news..."
           value={formData.summary}
           onChange={handleChange}
-          rows={4}
           className="admin-textarea"
           required
         />
 
         {/* CONTENT */}
-        <label>Full Content</label>
+        <label>Content</label>
         <textarea
           name="content"
-          placeholder="Write full news content here..."
           value={formData.content}
           onChange={handleChange}
-          rows={10}
           className="admin-textarea"
+          rows={10}
           required
         />
 
-        {/* SUBMIT BUTTON */}
-        <button
-          type="submit"
-          disabled={loading}
-          className="admin-button"
+        {/* STATUS */}
+        <label>Status</label>
+        <select
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+          className="admin-select"
         >
-          {loading ? "Creating..." : "Create News"}
-        </button>
+          <option value="DRAFT">Draft</option>
+          <option value="SCHEDULED">Scheduled</option>
+          <option value="PUBLISHED">Published</option>
+        </select>
+
+        {/* SCHEDULE DATE */}
+        {status === "SCHEDULED" && (
+          <>
+            <label>Schedule Publish Date</label>
+            <input
+              type="datetime-local"
+              value={scheduledPublishDate}
+              onChange={(e) =>
+                setScheduledPublishDate(e.target.value)
+              }
+              className="admin-input"
+              required
+            />
+          </>
+        )}
+
+        {/* ================= BOTTOM BUTTONS ================= */}
+        <div
+          style={{
+            display: "flex",
+            gap: "12px",
+            marginTop: "30px",
+          }}
+        >
+          {/* PREVIEW (ALWAYS VISIBLE) */}
+          <button
+            type="button"
+            onClick={handlePreview}
+            style={{
+              background: "#f59e0b",
+              color: "#fff",
+              border: "none",
+              padding: "12px 18px",
+              borderRadius: "8px",
+              cursor: "pointer",
+              fontWeight: "600",
+              flex: 1,
+            }}
+          >
+            Preview
+          </button>
+
+          {/* SUBMIT */}
+          <button
+            type="submit"
+            disabled={loading}
+            className="admin-button"
+            style={{ flex: 1 }}
+          >
+            {loading ? "Creating..." : "Create News"}
+          </button>
+        </div>
       </form>
     </div>
   );

@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 export default function SubscribersPage() {
+  const router = useRouter();
+
   const [subscribers, setSubscribers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -16,7 +19,31 @@ export default function SubscribersPage() {
       setLoading(true);
       setError("");
 
-      const res = await fetch("http://localhost:5000/api/subscribers");
+      // Get token from localStorage
+      const token = localStorage.getItem("token");
+
+      // If no token, redirect to login
+      if (!token) {
+        router.push("/login");
+        return;
+      }
+
+      const res = await fetch(
+        "http://localhost:5000/api/subscribers",
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (res.status === 401) {
+        localStorage.removeItem("token");
+        router.push("/login");
+        return;
+      }
 
       if (!res.ok) {
         throw new Error("Failed to fetch subscribers");
@@ -47,7 +74,10 @@ export default function SubscribersPage() {
       {error && (
         <div
           className="admin-card"
-          style={{ background: "#fee2e2", color: "#b91c1c" }}
+          style={{
+            background: "#fee2e2",
+            color: "#b91c1c",
+          }}
         >
           <p>{error}</p>
         </div>
@@ -77,7 +107,9 @@ export default function SubscribersPage() {
       ) : subscribers.length === 0 ? (
         <div className="empty-state">
           <h2>No Subscribers Yet</h2>
-          <p>Subscribers will appear here once users subscribe.</p>
+          <p>
+            Subscribers will appear here once users subscribe.
+          </p>
         </div>
       ) : (
         <table className="admin-table">
@@ -90,11 +122,13 @@ export default function SubscribersPage() {
 
           <tbody>
             {subscribers.map((subscriber) => (
-              <tr key={subscriber._id || subscriber.id}>
+              <tr key={subscriber.id}>
                 <td>{subscriber.email}</td>
                 <td>
                   {subscriber.createdAt
-                    ? new Date(subscriber.createdAt).toLocaleDateString()
+                    ? new Date(
+                        subscriber.createdAt
+                      ).toLocaleDateString()
                     : "-"}
                 </td>
               </tr>

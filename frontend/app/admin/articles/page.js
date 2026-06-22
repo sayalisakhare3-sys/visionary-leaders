@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-
 import { api } from "@/utils/api";
 import { safeText } from "@/utils/normalize";
 
@@ -10,7 +9,7 @@ export default function ArticlesPage() {
   const [articles, setArticles] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
-  const [deletingId, setDeletingId] = useState(null);
+  const [actionLoading, setActionLoading] = useState(null);
 
   useEffect(() => {
     fetchArticles();
@@ -21,7 +20,9 @@ export default function ArticlesPage() {
     try {
       setLoading(true);
 
-      const query = searchTerm ? `?search=${encodeURIComponent(searchTerm)}` : "";
+      const query = searchTerm
+        ? `?search=${encodeURIComponent(searchTerm)}`
+        : "";
 
       const data = await api(`/articles${query}`);
 
@@ -34,16 +35,16 @@ export default function ArticlesPage() {
     }
   };
 
-  /* ================= DELETE ARTICLE ================= */
+  /* ================= DELETE ================= */
   const handleDelete = async (id) => {
-    const confirmDelete = confirm(
+    const confirmDelete = window.confirm(
       "Are you sure you want to delete this article?"
     );
 
     if (!confirmDelete) return;
 
     try {
-      setDeletingId(id);
+      setActionLoading(id);
 
       const data = await api(`/articles/${id}`, {
         method: "DELETE",
@@ -54,16 +55,74 @@ export default function ArticlesPage() {
         return;
       }
 
-      setArticles((prev) =>
-        prev.filter((a) => (a._id || a.id) !== id)
-      );
-
       alert("Article deleted successfully ✔");
+      fetchArticles(search);
     } catch (error) {
-      console.error("Delete article error:", error);
-      alert("Something went wrong while deleting");
+      console.error(error);
+      alert("Delete failed");
     } finally {
-      setDeletingId(null);
+      setActionLoading(null);
+    }
+  };
+
+  /* ================= PUBLISH NOW ================= */
+  const handlePublish = async (id) => {
+    try {
+      setActionLoading(id);
+
+      const data = await api(`/articles/publish/${id}`, {
+        method: "PUT",
+      });
+
+      if (!data?.success) {
+        alert(data?.message || "Publish failed");
+        return;
+      }
+
+      alert("Article published successfully ✔");
+      fetchArticles(search);
+    } catch (error) {
+      console.error(error);
+      alert("Publish failed");
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  /* ================= ARCHIVE ================= */
+  const handleArchive = async (id) => {
+    try {
+      setActionLoading(id);
+
+      const data = await api(`/articles/archive/${id}`, {
+        method: "PUT",
+      });
+
+      if (!data?.success) {
+        alert(data?.message || "Archive failed");
+        return;
+      }
+
+      alert("Article archived successfully ✔");
+      fetchArticles(search);
+    } catch (error) {
+      console.error(error);
+      alert("Archive failed");
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case "PUBLISHED":
+        return "#16a34a";
+      case "SCHEDULED":
+        return "#f59e0b";
+      case "ARCHIVED":
+        return "#6b7280";
+      default:
+        return "#2563eb";
     }
   };
 
@@ -81,12 +140,14 @@ export default function ArticlesPage() {
         <div>
           <h1 className="admin-title">Articles</h1>
           <p style={{ color: "#64748b", marginTop: "-8px" }}>
-            Manage all published articles
+            Manage all articles
           </p>
         </div>
 
         <Link href="/admin/articles/create">
-          <button className="admin-button">+ Create Article</button>
+          <button className="admin-button">
+            + Create Article
+          </button>
         </Link>
       </div>
 
@@ -113,7 +174,6 @@ export default function ArticlesPage() {
       ) : articles.length === 0 ? (
         <div className="empty-state">
           <h2>No Articles Found</h2>
-          <p>Articles will appear here after publishing.</p>
         </div>
       ) : (
         <div
@@ -123,89 +183,155 @@ export default function ArticlesPage() {
             marginTop: "25px",
           }}
         >
-          {articles.map((article) => (
-            <div
-              key={article._id || article.id}
-              className="admin-card"
-              style={{
-                display: "flex",
-                gap: "20px",
-                alignItems: "flex-start",
-              }}
-            >
-              {/* IMAGE */}
-              <img
-                src={
-                  article.featuredImage
-                    ? `http://localhost:5000${article.featuredImage}`
-                    : "/placeholder.jpg"
-                }
-                alt={safeText(article.title)}
+          {articles.map((article) => {
+            const articleId = article.id;
+
+            return (
+              <div
+                key={articleId}
+                className="admin-card"
                 style={{
-                  width: "180px",
-                  height: "120px",
-                  objectFit: "cover",
-                  borderRadius: "8px",
-                  flexShrink: 0,
+                  display: "flex",
+                  gap: "20px",
+                  alignItems: "flex-start",
                 }}
-              />
-
-              {/* CONTENT */}
-              <div style={{ flex: 1 }}>
-                <h2 style={{ fontSize: "22px", marginBottom: "10px" }}>
-                  {safeText(article.title)}
-                </h2>
-
-                <p>
-                  <strong>Category:</strong>{" "}
-                  {safeText(article.category?.name || article.category)}
-                </p>
-
-                <p>
-                  <strong>Author:</strong>{" "}
-                  {safeText(article.author?.name || article.author)}
-                </p>
-
-                <p
-                  style={{
-                    marginTop: "12px",
-                    color: "#64748b",
-                    lineHeight: "1.6",
-                  }}
-                >
-                  {safeText(article.summary)?.slice(0, 180)}
-                </p>
-              </div>
-
-              {/* ACTIONS */}
-              <div>
-                <button
-                  onClick={() =>
-                    handleDelete(article._id || article.id)
+              >
+                {/* IMAGE */}
+                <img
+                  src={
+                    article.featuredImage
+                      ? `http://localhost:5000${article.featuredImage}`
+                      : "/placeholder.jpg"
                   }
-                  disabled={
-                    deletingId === (article._id || article.id)
-                  }
+                  alt={safeText(article.title)}
                   style={{
-                    background:
-                      deletingId === (article._id || article.id)
-                        ? "#fca5a5"
-                        : "#ef4444",
-                    color: "#fff",
-                    border: "none",
-                    padding: "12px 18px",
+                    width: "180px",
+                    height: "120px",
+                    objectFit: "cover",
                     borderRadius: "8px",
-                    cursor: "pointer",
-                    fontWeight: "600",
+                  }}
+                />
+
+                {/* CONTENT */}
+                <div style={{ flex: 1 }}>
+                  <h2>{safeText(article.title)}</h2>
+
+                  <p>
+                    <strong>Category:</strong>{" "}
+                    {safeText(article.category?.name)}
+                  </p>
+
+                  <p>
+                    <strong>Author:</strong>{" "}
+                    {safeText(article.author?.name)}
+                  </p>
+
+                  <p>
+                    <strong>Status:</strong>{" "}
+                    <span
+                      style={{
+                        color: getStatusColor(article.status),
+                        fontWeight: "bold",
+                      }}
+                    >
+                      {safeText(article.status)}
+                    </span>
+                  </p>
+
+                  {article.status === "SCHEDULED" &&
+                    article.scheduledPublishDate && (
+                      <p>
+                        <strong>Scheduled For:</strong>{" "}
+                        {new Date(
+                          article.scheduledPublishDate
+                        ).toLocaleString()}
+                      </p>
+                    )}
+
+                  <p
+                    style={{
+                      marginTop: "10px",
+                      color: "#64748b",
+                    }}
+                  >
+                    {safeText(article.summary)?.slice(0, 180)}
+                  </p>
+                </div>
+
+                {/* ACTIONS */}
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "10px",
+                    minWidth: "150px",
                   }}
                 >
-                  {deletingId === (article._id || article.id)
-                    ? "Deleting..."
-                    : "Delete"}
-                </button>
+                  {/* PREVIEW */}
+                  {article.status === "SCHEDULED" && (
+                    <Link
+                      href={`/admin/preview/articles/${articleId}`}
+                      className="admin-button"
+                    >
+                      Preview
+                    </Link>
+                  )}
+
+                  {/* PUBLISH */}
+                  {article.status === "SCHEDULED" && (
+                    <button
+                      onClick={() =>
+                        handlePublish(articleId)
+                      }
+                      className="admin-button"
+                    >
+                      Publish Now
+                    </button>
+                  )}
+
+                  {/* ARCHIVE */}
+                  {article.status === "PUBLISHED" && (
+                    <button
+                      onClick={() =>
+                        handleArchive(articleId)
+                      }
+                      className="admin-button"
+                    >
+                      Archive
+                    </button>
+                  )}
+
+                  {/* EDIT */}
+                  <Link
+                    href={`/admin/articles/edit/${articleId}`}
+                    className="admin-button"
+                  >
+                    Edit
+                  </Link>
+
+                  {/* DELETE */}
+                  <button
+                    onClick={() =>
+                      handleDelete(articleId)
+                    }
+                    disabled={actionLoading === articleId}
+                    style={{
+                      background: "#ef4444",
+                      color: "#fff",
+                      border: "none",
+                      padding: "12px",
+                      borderRadius: "8px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {actionLoading === articleId
+                      ? "Processing..."
+                      : "Delete"}
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

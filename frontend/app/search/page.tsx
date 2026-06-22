@@ -5,29 +5,29 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 
 interface Article {
-  _id: string;
+  id: number;
   title: string;
   summary?: string;
 }
 
 interface Magazine {
-  _id: string;
+  id: number;
   title: string;
   description?: string;
   coverImage?: string;
 }
 
 interface Blog {
-  _id: string;
+  id: number;
   title: string;
-  summary?: string;
+  excerpt?: string;
   coverImage?: string;
 }
 
 interface News {
-  _id: string;
+  id: number;
   title: string;
-  summary?: string;
+  content?: string;
   image?: string;
 }
 
@@ -41,30 +41,73 @@ export default function SearchPage() {
   const [news, setNews] = useState<News[]>([]);
   const [loading, setLoading] = useState(false);
 
+  const BASE_URL = "http://localhost:5000";
+
+  const getImageUrl = (path?: string) => {
+    if (!path || path.trim() === "") {
+      return "/placeholder.jpg";
+    }
+
+    if (path.startsWith("http")) {
+      return path;
+    }
+
+    return `${BASE_URL}${path}`;
+  };
+
   const fetchSearchResults = async (searchTerm: string) => {
     try {
       setLoading(true);
 
       const encodedQuery = encodeURIComponent(searchTerm);
 
-      const [articlesRes, magazinesRes, blogsRes, newsRes] = await Promise.all([
-        fetch(`http://localhost:5000/api/articles?search=${encodedQuery}`),
-        fetch(`http://localhost:5000/api/magazines?search=${encodedQuery}`),
-        fetch(`http://localhost:5000/api/blogs?search=${encodedQuery}`),
-        fetch(`http://localhost:5000/api/news?search=${encodedQuery}`),
+      const [
+        articlesRes,
+        magazinesRes,
+        blogsRes,
+        newsRes,
+      ] = await Promise.all([
+        fetch(`${BASE_URL}/api/articles?search=${encodedQuery}`),
+        fetch(`${BASE_URL}/api/magazines?search=${encodedQuery}`),
+        fetch(`${BASE_URL}/api/blogs?search=${encodedQuery}`),
+        fetch(`${BASE_URL}/api/news?search=${encodedQuery}`),
       ]);
 
-      const [articlesData, magazinesData, blogsData, newsData] = await Promise.all([
+      const [
+        articlesData,
+        magazinesData,
+        blogsData,
+        newsData,
+      ] = await Promise.all([
         articlesRes.json(),
         magazinesRes.json(),
         blogsRes.json(),
         newsRes.json(),
       ]);
 
-      setArticles(Array.isArray(articlesData?.data) ? articlesData.data : []);
-      setMagazines(Array.isArray(magazinesData?.data) ? magazinesData.data : []);
-      setBlogs(Array.isArray(blogsData?.data) ? blogsData.data : []);
-      setNews(Array.isArray(newsData?.data) ? newsData.data : []);
+      setArticles(
+        Array.isArray(articlesData?.data)
+          ? articlesData.data
+          : []
+      );
+
+      setMagazines(
+        Array.isArray(magazinesData?.data)
+          ? magazinesData.data
+          : []
+      );
+
+      setBlogs(
+        Array.isArray(blogsData?.data)
+          ? blogsData.data
+          : []
+      );
+
+      setNews(
+        Array.isArray(newsData?.data)
+          ? newsData.data
+          : []
+      );
     } catch (err) {
       console.error("Search error:", err);
 
@@ -118,13 +161,21 @@ export default function SearchPage() {
           Search Results
         </p>
 
-        <h1 className="gradient-text" style={{ fontSize: "48px", fontWeight: "900" }}>
+        <h1
+          className="gradient-text"
+          style={{
+            fontSize: "48px",
+            fontWeight: "900",
+          }}
+        >
           "{query || "Search"}"
         </h1>
       </div>
 
       {loading ? (
-        <p style={{ textAlign: "center" }}>Loading results...</p>
+        <p style={{ textAlign: "center" }}>
+          Loading results...
+        </p>
       ) : (
         <>
           {/* ARTICLES */}
@@ -135,14 +186,16 @@ export default function SearchPage() {
           ) : (
             <div style={gridStyle}>
               {articles.map((article) => (
-                <Link key={article._id} href={`/articles/${article._id}`}>
+                <Link
+                  key={`article-${article.id}`}
+                  href={`/articles/${article.id}`}
+                >
                   <div className="article-card">
                     <div style={{ padding: "25px" }}>
-                      <h3 style={{ marginBottom: "12px" }}>
-                        {article.title}
-                      </h3>
+                      <h3>{article.title}</h3>
                       <p>
-                        {article.summary || "No summary available"}
+                        {article.summary ||
+                          "No summary available"}
                       </p>
                     </div>
                   </div>
@@ -159,14 +212,13 @@ export default function SearchPage() {
           ) : (
             <div style={gridStyle}>
               {magazines.map((magazine) => (
-                <Link key={magazine._id} href={`/magazines/${magazine._id}`}>
+                <Link
+                  key={`magazine-${magazine.id}`}
+                  href={`/magazines/${magazine.id}`}
+                >
                   <div className="magazine-card">
                     <img
-                      src={
-                        magazine.coverImage?.trim()
-                          ? magazine.coverImage
-                          : "/placeholder.jpg"
-                      }
+                      src={getImageUrl(magazine.coverImage)}
                       alt={magazine.title}
                       style={{
                         width: "100%",
@@ -176,9 +228,7 @@ export default function SearchPage() {
                     />
 
                     <div style={{ padding: "20px" }}>
-                      <h3 style={{ marginBottom: "10px" }}>
-                        {magazine.title}
-                      </h3>
+                      <h3>{magazine.title}</h3>
                       <p>
                         {magazine.description?.slice(0, 100) ||
                           "No description available"}
@@ -198,14 +248,13 @@ export default function SearchPage() {
           ) : (
             <div style={gridStyle}>
               {blogs.map((blog) => (
-                <Link key={blog._id} href={`/blogs/${blog._id}`}>
+                <Link
+                  key={`blog-${blog.id}`}
+                  href={`/blogs/${blog.id}`}
+                >
                   <div className="card">
                     <img
-                      src={
-                        blog.coverImage?.trim()
-                          ? blog.coverImage
-                          : "/placeholder.jpg"
-                      }
+                      src={getImageUrl(blog.coverImage)}
                       alt={blog.title}
                       style={{
                         width: "100%",
@@ -215,11 +264,10 @@ export default function SearchPage() {
                     />
 
                     <div style={{ padding: "20px" }}>
-                      <h3 style={{ marginBottom: "10px" }}>
-                        {blog.title}
-                      </h3>
+                      <h3>{blog.title}</h3>
                       <p>
-                        {blog.summary || "No summary available"}
+                        {blog.excerpt ||
+                          "No excerpt available"}
                       </p>
                     </div>
                   </div>
@@ -236,14 +284,13 @@ export default function SearchPage() {
           ) : (
             <div style={gridStyle}>
               {news.map((item) => (
-                <Link key={item._id} href={`/news/${item._id}`}>
+                <Link
+                  key={`news-${item.id}`}
+                  href={`/news/${item.id}`}
+                >
                   <div className="card">
                     <img
-                      src={
-                        item.image?.trim()
-                          ? item.image
-                          : "/placeholder.jpg"
-                      }
+                      src={getImageUrl(item.image)}
                       alt={item.title}
                       style={{
                         width: "100%",
@@ -253,11 +300,10 @@ export default function SearchPage() {
                     />
 
                     <div style={{ padding: "20px" }}>
-                      <h3 style={{ marginBottom: "10px" }}>
-                        {item.title}
-                      </h3>
+                      <h3>{item.title}</h3>
                       <p>
-                        {item.summary || "No summary available"}
+                        {item.content?.slice(0, 100) ||
+                          "No content available"}
                       </p>
                     </div>
                   </div>

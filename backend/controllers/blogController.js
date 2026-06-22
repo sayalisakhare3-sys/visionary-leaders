@@ -1,194 +1,106 @@
 const prisma = require("../config/prisma");
-/* ================= CREATE BLOG ================= */
+
 const createBlog = async (req, res) => {
-  try {
-    const {
+  const {
+    title,
+    excerpt,
+    content,
+    image,
+    author,
+    category,
+    status,
+    scheduledPublishDate,
+  } = req.body;
+
+  let finalStatus = "DRAFT";
+  let publishDate = null;
+  let finalScheduledDate = null;
+
+  if (status === "published") {
+    finalStatus = "PUBLISHED";
+    publishDate = new Date();
+  }
+
+  if (status === "scheduled") {
+    finalStatus = "SCHEDULED";
+    finalScheduledDate = new Date(scheduledPublishDate);
+  }
+
+  const blog = await prisma.blog.create({
+    data: {
       title,
       excerpt,
       content,
       image,
       author,
       category,
-    } = req.body;
+      status: finalStatus,
+      publishDate,
+      scheduledPublishDate: finalScheduledDate,
+    },
+  });
 
-    // Validation
-    if (!title || !excerpt || !content) {
-      return res.status(400).json({
-        success: false,
-        message:
-          "Title, excerpt and content are required",
-      });
-    }
-
-    const blog = await prisma.blog.create({
-      data: {
-        title,
-        excerpt,
-        content,
-        image,
-        author,
-        category,
-      },
-    });
-
-    return res.status(201).json({
-      success: true,
-      message: "Blog created successfully",
-      data: blog,
-    });
-  } catch (error) {
-    console.error("CREATE BLOG ERROR:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
+  res.json({ success: true, data: blog });
 };
 
-/* ================= GET ALL BLOGS ================= */
 const getBlogs = async (req, res) => {
-  try {
-    const blogs = await prisma.blog.findMany({
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
+  const blogs = await prisma.blog.findMany({
+    orderBy: { createdAt: "desc" },
+  });
 
-    return res.status(200).json({
-      success: true,
-      count: blogs.length,
-      data: blogs,
-    });
-  } catch (error) {
-    console.error("GET BLOGS ERROR:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
+  res.json({ success: true, data: blogs });
 };
 
-/* ================= GET SINGLE BLOG ================= */
 const getBlogById = async (req, res) => {
-  try {
-    const id = Number(req.params.id);
+  const blog = await prisma.blog.findUnique({
+    where: { id: Number(req.params.id) },
+  });
 
-    const blog = await prisma.blog.findUnique({
-      where: {
-        id,
-      },
-    });
-
-    if (!blog) {
-      return res.status(404).json({
-        success: false,
-        message: "Blog not found",
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      data: blog,
-    });
-  } catch (error) {
-    console.error("GET BLOG ERROR:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
+  res.json({ success: true, data: blog });
 };
 
-/* ================= UPDATE BLOG ================= */
+const getPreviewBlog = async (req, res) => {
+  const blog = await prisma.blog.findFirst({
+    where: {
+      id: Number(req.params.id),
+      status: "SCHEDULED",
+    },
+  });
+
+  res.json({ success: true, data: blog });
+};
+
+const getScheduledBlogs = async (req, res) => {
+  const blogs = await prisma.blog.findMany({
+    where: { status: "SCHEDULED" },
+  });
+
+  res.json({ success: true, data: blogs });
+};
+
 const updateBlog = async (req, res) => {
-  try {
-    const id = Number(req.params.id);
+  const blog = await prisma.blog.update({
+    where: { id: Number(req.params.id) },
+    data: req.body,
+  });
 
-    const existingBlog =
-      await prisma.blog.findUnique({
-        where: {
-          id,
-        },
-      });
-
-    if (!existingBlog) {
-      return res.status(404).json({
-        success: false,
-        message: "Blog not found",
-      });
-    }
-
-    const updatedBlog =
-      await prisma.blog.update({
-        where: {
-          id,
-        },
-        data: req.body,
-      });
-
-    return res.status(200).json({
-      success: true,
-      message:
-        "Blog updated successfully",
-      data: updatedBlog,
-    });
-  } catch (error) {
-    console.error("UPDATE BLOG ERROR:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
+  res.json({ success: true, data: blog });
 };
 
-/* ================= DELETE BLOG ================= */
 const deleteBlog = async (req, res) => {
-  try {
-    const id = Number(req.params.id);
+  await prisma.blog.delete({
+    where: { id: Number(req.params.id) },
+  });
 
-    const existingBlog =
-      await prisma.blog.findUnique({
-        where: {
-          id,
-        },
-      });
-
-    if (!existingBlog) {
-      return res.status(404).json({
-        success: false,
-        message: "Blog not found",
-      });
-    }
-
-    await prisma.blog.delete({
-      where: {
-        id,
-      },
-    });
-
-    return res.status(200).json({
-      success: true,
-      message:
-        "Blog deleted successfully",
-    });
-  } catch (error) {
-    console.error("DELETE BLOG ERROR:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
+  res.json({ success: true });
 };
 
 module.exports = {
   createBlog,
   getBlogs,
   getBlogById,
+  getPreviewBlog,
+  getScheduledBlogs,
   updateBlog,
   deleteBlog,
 };

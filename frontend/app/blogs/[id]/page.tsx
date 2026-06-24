@@ -14,6 +14,11 @@ export default function BlogDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  /* AI Summary States */
+  const [aiSummary, setAiSummary] = useState("");
+  const [summaryLoading, setSummaryLoading] =
+    useState(false);
+
   useEffect(() => {
     if (id) {
       fetchBlog();
@@ -49,11 +54,50 @@ export default function BlogDetailsPage() {
     }
   };
 
+  /* ================= GENERATE AI SUMMARY ================= */
+  const generateSummary = async () => {
+    try {
+      setSummaryLoading(true);
+
+      const response = await fetch(
+        "http://localhost:5000/api/ai/summarize",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            content: blog.content,
+            type: "blog",
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (data?.success) {
+        setAiSummary(data.summary);
+      } else {
+        alert("Failed to generate summary");
+      }
+    } catch (error) {
+      console.error(error);
+      alert("Error generating summary");
+    } finally {
+      setSummaryLoading(false);
+    }
+  };
+
   /* ================= IMAGE HELPER ================= */
-  const getImageUrl = (image: string | undefined) => {
-    if (!image || image.trim() === "") return "/placeholder.jpg";
+  const getImageUrl = (
+    image: string | undefined
+  ) => {
+    if (!image || image.trim() === "")
+      return "/placeholder.jpg";
+
     if (image.startsWith("http")) return image;
-    return image; // if backend already returns full path
+
+    return image;
   };
 
   /* ================= LOADING ================= */
@@ -128,7 +172,7 @@ export default function BlogDetailsPage() {
             lineHeight: "1.8",
           }}
         >
-          {blog.summary ||
+          {blog.excerpt ||
             "Read deep insights, strategies, and perspectives from visionary leaders."}
         </p>
       </section>
@@ -142,7 +186,7 @@ export default function BlogDetailsPage() {
         }}
       >
         <img
-          src={getImageUrl(blog.coverImage)}
+          src={getImageUrl(blog.image)}
           alt={blog.title || "Blog image"}
           style={{
             width: "100%",
@@ -170,7 +214,8 @@ export default function BlogDetailsPage() {
             gap: "16px",
             marginBottom: "40px",
             paddingBottom: "25px",
-            borderBottom: "1px solid var(--border)",
+            borderBottom:
+              "1px solid var(--border)",
           }}
         >
           <div
@@ -203,6 +248,56 @@ export default function BlogDetailsPage() {
             </p>
           </div>
         </div>
+
+        {/* AI SUMMARY BUTTON */}
+        <button
+          onClick={generateSummary}
+          disabled={summaryLoading}
+          style={{
+            background: "#2563eb",
+            color: "#fff",
+            border: "none",
+            padding: "12px 20px",
+            borderRadius: "8px",
+            cursor: "pointer",
+            fontWeight: "600",
+            marginBottom: "25px",
+          }}
+        >
+          {summaryLoading
+            ? "Generating Summary..."
+            : "Blog Summary"}
+        </button>
+
+        {/* AI SUMMARY BOX */}
+        {aiSummary && (
+          <div
+            style={{
+              background: "#f8fafc",
+              padding: "20px",
+              borderRadius: "12px",
+              marginBottom: "30px",
+              border: "1px solid #e2e8f0",
+            }}
+          >
+            <h3
+              style={{
+                marginBottom: "12px",
+              }}
+            >
+              AI Summary
+            </h3>
+
+            <p
+              style={{
+                lineHeight: "1.8",
+                color: "#334155",
+              }}
+            >
+              {aiSummary}
+            </p>
+          </div>
+        )}
 
         {/* BLOG CONTENT */}
         <div

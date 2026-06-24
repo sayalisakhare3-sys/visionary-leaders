@@ -1,74 +1,58 @@
 "use client";
 
-import {
-  useState,
-  useRef,
-  useEffect,
-} from "react";
+import { useState, useRef, useEffect } from "react";
 import HTMLFlipBook from "react-pageflip";
-import {
-  Document,
-  Page,
-  pdfjs,
-} from "react-pdf";
+import { Document, Page, pdfjs } from "react-pdf";
 
 import "react-pdf/dist/Page/TextLayer.css";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 
-// PDF Worker
-pdfjs.GlobalWorkerOptions.workerSrc =
-  "/pdf.worker.min.mjs";
+pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 
 interface Props {
   pdfUrl: string;
+  title?: string;
+  description?: string;
 }
 
 export default function FlipBookViewer({
   pdfUrl,
+  title,
+  description,
 }: Props) {
-  const [numPages, setNumPages] =
-    useState<number>(0);
+  const [numPages, setNumPages] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [loading, setLoading] = useState(true);
 
-  const [currentPage, setCurrentPage] =
-    useState<number>(1);
+  const [zoom, setZoom] = useState(1);
 
-  const [loading, setLoading] =
-    useState<boolean>(true);
+  const [bookWidth, setBookWidth] = useState(500);
+  const [bookHeight, setBookHeight] = useState(700);
 
-  const [zoom, setZoom] =
-    useState<number>(1);
-
-  const [bookWidth, setBookWidth] =
-    useState<number>(500);
-
-  const [bookHeight, setBookHeight] =
-    useState<number>(700);
+  const [summary, setSummary] = useState("");
+  const [summaryLoading, setSummaryLoading] =
+    useState(false);
 
   const flipBookRef = useRef<any>(null);
 
-  // RESPONSIVE BOOK SIZE
+  /* Viewport-fit sizing */
   useEffect(() => {
     const updateSize = () => {
-      if (window.innerWidth < 768) {
-        setBookWidth(320);
-        setBookHeight(450);
-      } else if (
-        window.innerWidth < 1100
-      ) {
-        setBookWidth(400);
-        setBookHeight(580);
-      } else {
-        setBookWidth(500);
-        setBookHeight(700);
-      }
+      const screenHeight = window.innerHeight;
+
+      // Fit inside viewport with toolbar/header spacing
+      const calculatedHeight = screenHeight - 220;
+
+      // Standard magazine ratio
+      const calculatedWidth = calculatedHeight * 0.72;
+
+      setBookHeight(calculatedHeight);
+      setBookWidth(calculatedWidth);
     };
 
     updateSize();
 
-    window.addEventListener(
-      "resize",
-      updateSize
-    );
+    window.addEventListener("resize", updateSize);
 
     return () =>
       window.removeEventListener(
@@ -99,15 +83,11 @@ export default function FlipBookViewer({
   };
 
   const zoomIn = () => {
-    setZoom((prev) =>
-      Math.min(prev + 0.2, 2)
-    );
+    setZoom((prev) => Math.min(prev + 0.2, 2));
   };
 
   const zoomOut = () => {
-    setZoom((prev) =>
-      Math.max(prev - 0.2, 0.8)
-    );
+    setZoom((prev) => Math.max(prev - 0.2, 0.8));
   };
 
   const fullscreen = () => {
@@ -124,6 +104,46 @@ export default function FlipBookViewer({
     }
   };
 
+  const generateSummary = async () => {
+    try {
+      setSummaryLoading(true);
+
+      const res = await fetch(
+        "http://localhost:5000/api/ai/summarize",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type":
+              "application/json",
+          },
+          body: JSON.stringify({
+            title: title || "",
+            description:
+              description || "",
+            pdfUrl,
+          }),
+        }
+      );
+
+      const data = await res.json();
+
+      if (data.success) {
+        setSummary(data.summary);
+      } else {
+        setSummary(
+          "Failed to generate summary."
+        );
+      }
+    } catch (error) {
+      console.error(error);
+      setSummary(
+        "Failed to generate summary."
+      );
+    } finally {
+      setSummaryLoading(false);
+    }
+  };
+
   return (
     <div
       id="flipbook-container"
@@ -131,16 +151,17 @@ export default function FlipBookViewer({
         width: "100%",
         textAlign: "center",
         padding: "20px",
+        overflow: "hidden",
       }}
     >
-      {/* CONTROLS */}
+      {/* Controls */}
       <div
         style={{
           display: "flex",
           justifyContent: "center",
           gap: "12px",
           flexWrap: "wrap",
-          marginBottom: "25px",
+          marginBottom: "20px",
         }}
       >
         <button
@@ -172,6 +193,16 @@ export default function FlipBookViewer({
         </button>
 
         <button
+          onClick={generateSummary}
+          style={{
+            ...buttonStyle,
+            background: "#f59e0b",
+          }}
+        >
+          📝 Summary
+        </button>
+
+        <button
           onClick={fullscreen}
           style={{
             ...buttonStyle,
@@ -197,20 +228,51 @@ export default function FlipBookViewer({
         </a>
       </div>
 
-      {/* PAGE COUNTER */}
+      {/* Summary */}
+      {(summaryLoading || summary) && (
+        <div
+          style={{
+            maxWidth: "900px",
+            margin: "0 auto 25px",
+            padding: "20px",
+            background: "#f8fafc",
+            border:
+              "1px solid #e2e8f0",
+            borderRadius: "12px",
+            textAlign: "left",
+          }}
+        >
+          <h3
+            style={{
+              marginBottom: "10px",
+            }}
+          >
+            Magazine Summary
+          </h3>
+
+          {summaryLoading ? (
+            <p>Generating summary...</p>
+          ) : (
+            <p>{summary}</p>
+          )}
+        </div>
+      )}
+
+      {/* Page Counter */}
       {!loading && (
         <div
           style={{
-            marginBottom: "25px",
+            marginBottom: "20px",
             fontSize: "18px",
             fontWeight: "700",
           }}
         >
-          Page {currentPage} of {numPages}
+          Page {currentPage} of{" "}
+          {numPages}
         </div>
       )}
 
-      {/* PDF */}
+      {/* Flipbook */}
       <Document
         file={pdfUrl}
         onLoadSuccess={
@@ -230,7 +292,6 @@ export default function FlipBookViewer({
                 display: "flex",
                 justifyContent:
                   "center",
-                overflow: "auto",
               }}
             >
               <div
@@ -252,33 +313,43 @@ export default function FlipBookViewer({
                   flippingTime={900}
                   usePortrait={true}
                   startPage={0}
-                  mobileScrollSupport={true}
+                  mobileScrollSupport={
+                    false
+                  }
                   className=""
                   style={{}}
-                  minWidth={280}
-                  maxWidth={1000}
-                  minHeight={400}
-                  maxHeight={1500}
-                  size="stretch"
+                  minWidth={bookWidth}
+                  maxWidth={bookWidth}
+                  minHeight={bookHeight}
+                  maxHeight={bookHeight}
+                  size="fixed"
                   maxShadowOpacity={0.5}
-                  autoSize={true}
-                  clickEventForward={true}
+                  autoSize={false}
+                  clickEventForward={
+                    true
+                  }
                   useMouseEvents={true}
                   swipeDistance={30}
                   showPageCorners={true}
-                  disableFlipByClick={false}
+                  disableFlipByClick={
+                    false
+                  }
                   startZIndex={0}
                 >
                   {Array.from(
-                    { length: numPages },
+                    {
+                      length: numPages,
+                    },
                     (_, index) => (
                       <div
                         key={index}
-                        className="page"
                         style={{
+                          width: `${bookWidth}px`,
+                          height: `${bookHeight}px`,
                           background:
                             "#fff",
-                          display: "flex",
+                          display:
+                            "flex",
                           justifyContent:
                             "center",
                           alignItems:
@@ -291,7 +362,9 @@ export default function FlipBookViewer({
                           pageNumber={
                             index + 1
                           }
-                          width={bookWidth}
+                          height={
+                            bookHeight - 20
+                          }
                           renderTextLayer={
                             false
                           }

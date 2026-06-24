@@ -6,7 +6,7 @@ const path = require("path");
 
 const startScheduler = require("./cron/scheduler");
 
-/* ROUTES */
+/* ================= ROUTES ================= */
 const authRoutes = require("./routes/authRoutes");
 const articleRoutes = require("./routes/articleRoutes");
 const categoryRoutes = require("./routes/categoryRoutes");
@@ -14,6 +14,7 @@ const magazineRoutes = require("./routes/magazineRoutes");
 const subscriberRoutes = require("./routes/subscriberRoutes");
 const blogRoutes = require("./routes/blogRoutes");
 const newsRoutes = require("./routes/newsRoutes");
+const aiRoutes = require("./routes/aiRoutes");
 
 const app = express();
 
@@ -35,13 +36,11 @@ app.use((req, res, next) => {
   next();
 });
 
-/* ================= CORS CONFIG (FIXED FOR AUTH HEADER ISSUE) ================= */
+/* ================= CORS ================= */
 app.use(
   cors({
-    origin: [
-      process.env.CLIENT_URL || "http://localhost:3000",
-    ],
-    methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
+    origin: process.env.CLIENT_URL || "http://localhost:3000",
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"],
     credentials: true,
   })
@@ -52,11 +51,39 @@ app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 
 /* ================= STATIC FILES ================= */
+/* Main uploads folder */
 app.use(
   "/uploads",
-  express.static(path.join(__dirname, "uploads"), {
-    maxAge: "1d",
-  })
+  express.static(path.join(__dirname, "uploads"))
+);
+
+/* Specific folders */
+app.use(
+  "/uploads/articles",
+  express.static(
+    path.join(__dirname, "uploads/articles")
+  )
+);
+
+app.use(
+  "/uploads/magazines",
+  express.static(
+    path.join(__dirname, "uploads/magazines")
+  )
+);
+
+app.use(
+  "/uploads/blogs",
+  express.static(
+    path.join(__dirname, "uploads/blogs")
+  )
+);
+
+app.use(
+  "/uploads/news",
+  express.static(
+    path.join(__dirname, "uploads/news")
+  )
 );
 
 /* ================= HEALTH CHECK ================= */
@@ -76,6 +103,9 @@ app.use("/api/subscribers", subscriberRoutes);
 app.use("/api/blogs", blogRoutes);
 app.use("/api/news", newsRoutes);
 
+/* AI ROUTES */
+app.use("/api/ai", aiRoutes);
+
 /* ================= 404 HANDLER ================= */
 app.use((req, res) => {
   res.status(404).json({
@@ -90,7 +120,8 @@ app.use((err, req, res, next) => {
 
   res.status(err.status || 500).json({
     success: false,
-    message: err.message || "Internal Server Error",
+    message:
+      err.message || "Internal Server Error",
   });
 });
 
@@ -98,12 +129,17 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 5000;
 
 const server = app.listen(PORT, () => {
-  console.log(`✅ Server running on port ${PORT}`);
+  console.log(
+    `✅ Server running on http://localhost:${PORT}`
+  );
 });
 
 /* ================= GRACEFUL SHUTDOWN ================= */
 process.on("SIGTERM", () => {
-  console.log("🛑 SIGTERM received. Closing server...");
+  console.log(
+    "🛑 SIGTERM received. Closing server..."
+  );
+
   server.close(() => {
     console.log("✅ Server closed");
   });

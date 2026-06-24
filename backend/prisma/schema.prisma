@@ -37,6 +37,7 @@ model Article {
   title                String
   slug                 String    @unique
   summary              String?
+  aiSummary            String?   // AI Summary Added
   content              String
 
   seoTitle             String?
@@ -66,6 +67,7 @@ model Magazine {
   slug                 String    @unique
   edition              String?
   description          String?
+  aiSummary            String?   // AI Summary Added
 
   coverImage           String?
   pdfUrl               String?
@@ -86,6 +88,7 @@ model Blog {
   id                   Int       @id @default(autoincrement())
   title                String
   excerpt              String
+  aiSummary            String?   // AI Summary Added
   content              String
 
   image                String?
@@ -103,6 +106,7 @@ model Blog {
 model News {
   id                   Int       @id @default(autoincrement())
   title                String
+  aiSummary            String?   // AI Summary Added
   content              String
 
   image                String?

@@ -5,23 +5,33 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 
 interface Magazine {
-  _id: string;
+  id: number;
   title: string;
   description: string;
   edition: string;
   coverImage?: string;
   pdfUrl?: string;
-  totalViews?: number;
+  aiSummary?: string;
 }
 
 export default function MagazineDetailsPage() {
   const params = useParams();
 
-  const id = Array.isArray(params?.id) ? params.id[0] : params?.id;
+  const id = Array.isArray(params?.id)
+    ? params.id[0]
+    : params?.id;
 
-  const [magazine, setMagazine] = useState<Magazine | null>(null);
+  const [magazine, setMagazine] =
+    useState<Magazine | null>(null);
+
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] =
+    useState<string | null>(null);
+
+  const [summaryLoading, setSummaryLoading] =
+    useState(false);
+
+  const [summary, setSummary] = useState("");
 
   useEffect(() => {
     if (id) {
@@ -29,12 +39,33 @@ export default function MagazineDetailsPage() {
     }
   }, [id]);
 
+  /* ================= IMAGE URL FIX ================= */
+  const getImageUrl = (image?: string) => {
+    if (!image) return "/placeholder-magazine.jpg";
+
+    if (image.startsWith("http")) return image;
+
+    return `http://localhost:5000/uploads/magazines/${image}`;
+  };
+
+  /* ================= PDF URL FIX ================= */
+  const getPdfUrl = (pdf?: string) => {
+    if (!pdf) return "";
+
+    if (pdf.startsWith("http")) return pdf;
+
+    return `http://localhost:5000/uploads/magazines/${pdf}`;
+  };
+
+  /* ================= FETCH MAGAZINE ================= */
   const fetchMagazine = async () => {
     try {
       setLoading(true);
       setError(null);
 
-      const res = await fetch(`http://localhost:5000/api/magazines/${id}`);
+      const res = await fetch(
+        `http://localhost:5000/api/magazines/${id}`
+      );
 
       if (!res.ok) {
         throw new Error(`HTTP Error ${res.status}`);
@@ -44,41 +75,85 @@ export default function MagazineDetailsPage() {
 
       if (data?.success && data?.data) {
         setMagazine(data.data);
+
+        if (data.data.aiSummary) {
+          setSummary(data.data.aiSummary);
+        }
       } else {
-        setMagazine(null);
         setError("Magazine not found");
       }
     } catch (err: any) {
       console.error(err);
-      setError(err.message || "Failed to load magazine");
+      setError(
+        err.message || "Failed to load magazine"
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  /* LOADING */
+  /* ================= GENERATE AI SUMMARY ================= */
+  const generateSummary = async () => {
+    try {
+      if (!magazine) return;
+
+      setSummaryLoading(true);
+
+      const res = await fetch(
+        "http://localhost:5000/api/ai/summarize",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            content: magazine.description,
+            type: "magazine",
+            id: magazine.id,
+          }),
+        }
+      );
+
+      const data = await res.json();
+
+      if (data?.success) {
+        setSummary(data.summary);
+      } else {
+        alert("Failed to generate summary");
+      }
+    } catch (error) {
+      console.error(error);
+      alert("Error generating summary");
+    } finally {
+      setSummaryLoading(false);
+    }
+  };
+
+  /* ================= LOADING ================= */
   if (loading) {
     return (
-      <div style={{ padding: "80px", textAlign: "center", fontSize: "18px" }}>
+      <div
+        style={{
+          padding: "80px",
+          textAlign: "center",
+          fontSize: "18px",
+        }}
+      >
         Loading magazine...
       </div>
     );
   }
 
-  /* ERROR */
-  if (error) {
+  /* ================= ERROR ================= */
+  if (error || !magazine) {
     return (
-      <div style={{ padding: "80px", textAlign: "center" }}>
-        <h2>{error}</h2>
-      </div>
-    );
-  }
-
-  /* NOT FOUND */
-  if (!magazine) {
-    return (
-      <div style={{ padding: "80px", textAlign: "center" }}>
-        <h2>Magazine not found</h2>
+      <div
+        style={{
+          padding: "80px",
+          textAlign: "center",
+        }}
+      >
+        <h2>{error || "Magazine not found"}</h2>
       </div>
     );
   }
@@ -149,11 +224,7 @@ export default function MagazineDetailsPage() {
           {/* COVER */}
           <div>
             <img
-              src={
-                magazine.coverImage && magazine.coverImage.trim() !== ""
-                  ? magazine.coverImage
-                  : "/placeholder-magazine.jpg"
-              }
+              src={getImageUrl(magazine.coverImage)}
               alt={magazine.title}
               style={{
                 width: "100%",
@@ -184,21 +255,14 @@ export default function MagazineDetailsPage() {
               >
                 Edition: {magazine.edition}
               </span>
-
-              <span
-                style={{
-                  background: "rgba(16,185,129,0.1)",
-                  color: "#16a34a",
-                  padding: "8px 16px",
-                  borderRadius: "30px",
-                  fontWeight: "600",
-                }}
-              >
-                {magazine.totalViews || 0} Views
-              </span>
             </div>
 
-            <h2 style={{ marginBottom: "20px", fontSize: "30px" }}>
+            <h2
+              style={{
+                marginBottom: "20px",
+                fontSize: "30px",
+              }}
+            >
               About This Edition
             </h2>
 
@@ -219,18 +283,19 @@ export default function MagazineDetailsPage() {
                 display: "flex",
                 gap: "18px",
                 flexWrap: "wrap",
+                marginBottom: "25px",
               }}
             >
               <Link
-                href={`/magazines/${magazine._id}/read`}
+                href={`/magazines/${magazine.id}/read`}
                 style={{
-                  background: "linear-gradient(90deg,#2563eb,#7c3aed)",
+                  background:
+                    "linear-gradient(90deg,#2563eb,#7c3aed)",
                   color: "#fff",
                   padding: "14px 24px",
                   borderRadius: "10px",
                   fontWeight: "700",
                   textDecoration: "none",
-                  boxShadow: "0 8px 20px rgba(37,99,235,0.25)",
                 }}
               >
                 📖 Read Magazine
@@ -238,7 +303,7 @@ export default function MagazineDetailsPage() {
 
               {magazine.pdfUrl && (
                 <a
-                  href={magazine.pdfUrl}
+                  href={getPdfUrl(magazine.pdfUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{
@@ -253,7 +318,56 @@ export default function MagazineDetailsPage() {
                   ⬇ Download PDF
                 </a>
               )}
+
+              {/* AI SUMMARY BUTTON */}
+              <button
+                onClick={generateSummary}
+                disabled={summaryLoading}
+                style={{
+                  background: "#f59e0b",
+                  color: "#fff",
+                  border: "none",
+                  padding: "14px 24px",
+                  borderRadius: "10px",
+                  fontWeight: "700",
+                  cursor: "pointer",
+                }}
+              >
+                {summaryLoading
+                  ? "Generating..."
+                  : "✨ Magazine Summary"}
+              </button>
             </div>
+
+            {/* AI SUMMARY BOX */}
+            {summary && (
+              <div
+                style={{
+                  background: "#f8fafc",
+                  padding: "20px",
+                  borderRadius: "12px",
+                  border: "1px solid #e2e8f0",
+                  marginTop: "20px",
+                }}
+              >
+                <h3
+                  style={{
+                    marginBottom: "12px",
+                  }}
+                >
+                  AI Summary
+                </h3>
+
+                <p
+                  style={{
+                    lineHeight: "1.8",
+                    color: "#334155",
+                  }}
+                >
+                  {summary}
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </section>

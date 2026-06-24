@@ -14,6 +14,11 @@ export default function ArticleDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  /* AI Summary States */
+  const [summaryLoading, setSummaryLoading] =
+    useState(false);
+  const [aiSummary, setAiSummary] = useState("");
+
   useEffect(() => {
     if (id) {
       fetchArticle();
@@ -38,6 +43,11 @@ export default function ArticleDetails() {
 
       if (data?.success && data?.data) {
         setArticle(data.data);
+
+        /* Load saved AI summary if exists */
+        if (data.data.aiSummary) {
+          setAiSummary(data.data.aiSummary);
+        }
       } else {
         setError("Article not found");
       }
@@ -46,6 +56,43 @@ export default function ArticleDetails() {
       setError("Unable to load article");
     } finally {
       setLoading(false);
+    }
+  };
+
+  /* ================= AI SUMMARY ================= */
+  const handleSummarize = async () => {
+    try {
+      if (!article?.content) return;
+
+      setSummaryLoading(true);
+
+      const response = await fetch(
+        "http://localhost:5000/api/ai/summarize",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            content: article.content,
+            type: "article",
+            id: article.id,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (data?.success) {
+        setAiSummary(data.summary);
+      } else {
+        alert("Failed to generate summary");
+      }
+    } catch (error) {
+      console.error(error);
+      alert("Summary generation failed");
+    } finally {
+      setSummaryLoading(false);
     }
   };
 
@@ -192,7 +239,7 @@ export default function ArticleDetails() {
                 fontWeight: "700",
               }}
             >
-              {article.author || "Admin"}
+              {article.author?.name || "Admin"}
             </h4>
 
             <p
@@ -205,6 +252,56 @@ export default function ArticleDetails() {
             </p>
           </div>
         </div>
+
+        {/* AI SUMMARY BUTTON */}
+        <button
+          onClick={handleSummarize}
+          disabled={summaryLoading}
+          style={{
+            background: "#2563eb",
+            color: "#fff",
+            border: "none",
+            padding: "12px 20px",
+            borderRadius: "8px",
+            cursor: "pointer",
+            marginBottom: "25px",
+            fontWeight: "600",
+          }}
+        >
+          {summaryLoading
+            ? "Generating Summary..."
+            : "✨ Article Summary"}
+        </button>
+
+        {/* AI SUMMARY BOX */}
+        {aiSummary && (
+          <div
+            style={{
+              background: "#f8fafc",
+              padding: "20px",
+              borderRadius: "12px",
+              marginBottom: "30px",
+              border: "1px solid #e2e8f0",
+            }}
+          >
+            <h3
+              style={{
+                marginBottom: "10px",
+              }}
+            >
+              AI Summary
+            </h3>
+
+            <p
+              style={{
+                lineHeight: "1.8",
+                color: "#334155",
+              }}
+            >
+              {aiSummary}
+            </p>
+          </div>
+        )}
 
         {/* ARTICLE CONTENT */}
         <div

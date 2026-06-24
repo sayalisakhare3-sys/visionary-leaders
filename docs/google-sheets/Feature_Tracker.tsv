@@ -1,0 +1,12 @@
+﻿Feature	Frontend	Backend	Database	API	Testing	Deployment	Overall Status	Completion %
+Public Home/Landing	Done	In Progress	NA	In Progress	Not Started	Not Started	In Progress	70
+Articles	Public and admin pages exist	CRUD, schedule, publish, archive exist	Schema ready	Mostly integrated	Not Started	Not Started	In Progress	78
+Magazines	Public/admin/reader pages exist	CRUD and schedule exist	Schema ready	Partially integrated	Not Started	Not Started	In Progress	68
+Blogs	Public/admin pages exist	CRUD and schedule exist	Schema ready	Partially integrated	Not Started	Not Started	In Progress	62
+News	Public/admin pages exist	CRUD and schedule exist	Schema ready	Partially integrated	Not Started	Not Started	In Progress	60
+Categories	Public/admin pages exist	Create/list/delete exist	Schema ready	Integrated	Not Started	Not Started	In Progress	70
+Subscribers	Public form/admin list exist	Subscribe/list exist	Schema ready	Integrated	Not Started	Not Started	In Progress	65
+Authentication	Login page exists	Register/login/JWT exist	User model ready	Integrated	Not Started	Not Started	In Progress	58
+Search	Public page exists	Query handling incomplete	Indexes pending	Partial	Not Started	Not Started	Pending	35
+AI Summary	Detail page calls exist	Summarize endpoint exists	Fields added	Partial	Not Started	Not Started	In Progress	45
+Deployment	Not configured	Not configured	Not configured	NA	Not Started	Not Started	Pending	8

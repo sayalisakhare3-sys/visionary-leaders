@@ -15,6 +15,8 @@ const subscriberRoutes = require("./routes/subscriberRoutes");
 const blogRoutes = require("./routes/blogRoutes");
 const newsRoutes = require("./routes/newsRoutes");
 const aiRoutes = require("./routes/aiRoutes");
+const ratingRoutes = require("./routes/ratingRoutes");
+const ratingAnalyticsRoutes = require("./routes/ratingAnalyticsRoutes");
 
 const app = express();
 
@@ -102,7 +104,8 @@ app.use("/api/magazines", magazineRoutes);
 app.use("/api/subscribers", subscriberRoutes);
 app.use("/api/blogs", blogRoutes);
 app.use("/api/news", newsRoutes);
-
+app.use("/api/ratings", ratingRoutes);
+app.use("/api/rating-analytics", ratingAnalyticsRoutes);
 /* AI ROUTES */
 app.use("/api/ai", aiRoutes);
 

@@ -11,6 +11,7 @@ import {
   FiFolder,
   FiBookOpen,
   FiUsers,
+  FiStar,
 } from "react-icons/fi";
 
 import { MdOutlineArticle } from "react-icons/md";
@@ -55,9 +56,20 @@ export default function AdminSidebar() {
       href: "/admin/news",
       icon: <RiNewspaperLine size={18} />,
     },
+    {
+      name: "Ratings Analytics",
+      href: "/admin/ratings",
+      icon: <FiStar size={18} />,
+    },
   ];
 
-  const isActive = (href) => pathname === href;
+  // ✅ better active check (works for subroutes too)
+  const isActive = (href) => {
+    if (href === "/admin") {
+      return pathname === "/admin";
+    }
+    return pathname.startsWith(href);
+  };
 
   return (
     <aside
@@ -110,7 +122,7 @@ export default function AdminSidebar() {
                 gap: "12px",
                 padding: "14px 16px",
                 borderRadius: "12px",
-                color: "#ffffff",
+                color: "#fff",
                 textDecoration: "none",
                 fontWeight: "500",
                 transition: "0.25s ease",
@@ -122,7 +134,8 @@ export default function AdminSidebar() {
                   : "1px solid transparent",
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.background = "rgba(255,255,255,0.08)";
+                e.currentTarget.style.background =
+                  "rgba(255,255,255,0.08)";
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.background = isActive(item.href)

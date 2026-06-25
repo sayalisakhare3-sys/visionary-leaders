@@ -37,7 +37,7 @@ model Article {
   title                String
   slug                 String    @unique
   summary              String?
-  aiSummary            String?   // AI Summary Added
+  aiSummary            String?
   content              String
 
   seoTitle             String?
@@ -62,33 +62,44 @@ model Article {
 }
 
 model Magazine {
-  id                   Int       @id @default(autoincrement())
+  id                   Int               @id @default(autoincrement())
   title                String
-  slug                 String    @unique
+  slug                 String            @unique
   edition              String?
   description          String?
-  aiSummary            String?   // AI Summary Added
+  aiSummary            String?
 
   coverImage           String?
   pdfUrl               String?
 
-  featured             Boolean   @default(false)
+  featured             Boolean           @default(false)
 
-  status               String    @default("DRAFT")
+  status               String            @default("DRAFT")
   publishDate          DateTime?
   scheduledPublishDate DateTime?
 
   categoryId           Int?
 
-  createdAt            DateTime  @default(now())
-  updatedAt            DateTime  @updatedAt
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  ratings              MagazineRating[]
+}
+
+model MagazineRating {
+  id         Int       @id @default(autoincrement())
+  magazineId Int
+  rating     Int
+  createdAt  DateTime  @default(now())
+
+  magazine   Magazine  @relation(fields: [magazineId], references: [id], onDelete: Cascade)
 }
 
 model Blog {
   id                   Int       @id @default(autoincrement())
   title                String
   excerpt              String
-  aiSummary            String?   // AI Summary Added
+  aiSummary            String?
   content              String
 
   image                String?
@@ -106,7 +117,7 @@ model Blog {
 model News {
   id                   Int       @id @default(autoincrement())
   title                String
-  aiSummary            String?   // AI Summary Added
+  aiSummary            String?
   content              String
 
   image                String?

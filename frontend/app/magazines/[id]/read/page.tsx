@@ -9,8 +9,10 @@ const FlipBookViewer = dynamic(
   { ssr: false }
 );
 
+/* ================= TYPES ================= */
 interface Magazine {
-  _id: string;
+  id?: number;
+  _id?: string;
   title: string;
   description: string;
   edition: string;
@@ -24,6 +26,7 @@ export default function ReadMagazinePage() {
     ? params.id[0]
     : params?.id;
 
+  /* ================= STATE ================= */
   const [magazine, setMagazine] =
     useState<Magazine | null>(null);
 
@@ -33,13 +36,25 @@ export default function ReadMagazinePage() {
   const [error, setError] =
     useState("");
 
+  const [selectedRating, setSelectedRating] =
+    useState(0);
+
+  const [averageRating, setAverageRating] =
+    useState(0);
+
+  const [totalRatings, setTotalRatings] =
+    useState(0);
+
   const fetchedRef = useRef(false);
 
+  /* ================= INIT ================= */
   useEffect(() => {
     if (!id || fetchedRef.current) return;
 
     fetchedRef.current = true;
+
     fetchMagazine();
+    fetchRatings();
   }, [id]);
 
   /* ================= FETCH MAGAZINE ================= */
@@ -66,46 +81,93 @@ export default function ReadMagazinePage() {
         setError("Magazine not found");
       }
     } catch (err: any) {
-      console.error(err);
+      console.error("Magazine Error:", err);
       setError(
-        err.message ||
-          "Failed to load magazine"
+        err.message || "Failed to load magazine"
       );
     } finally {
       setLoading(false);
     }
   };
 
-  /* ================= PDF URL HELPER ================= */
-  const getPdfUrl = (
-    pdfUrl?: string
+  /* ================= FETCH RATINGS ================= */
+  const fetchRatings = async () => {
+    try {
+      const res = await fetch(
+        `http://localhost:5000/api/ratings/${id}`
+      );
+
+      const data = await res.json();
+
+      console.log("Ratings API:", data);
+
+      if (data?.success) {
+        setAverageRating(
+          data.averageRating || 0
+        );
+        setTotalRatings(
+          data.totalRatings || 0
+        );
+      }
+    } catch (error) {
+      console.error("Rating fetch error:", error);
+    }
+  };
+
+  /* ================= SUBMIT RATING ================= */
+  const submitRating = async (
+    rating: number
   ) => {
+    try {
+      const magazineId =
+        magazine?.id || magazine?._id;
+
+      if (!magazineId) return;
+
+      const res = await fetch(
+        `http://localhost:5000/api/ratings/${id}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type":
+              "application/json",
+          },
+          body: JSON.stringify({
+            rating,
+          }),
+        }
+      );
+
+      const data = await res.json();
+
+      if (data?.success) {
+        setSelectedRating(rating);
+        fetchRatings(); // refresh analytics
+      }
+    } catch (error) {
+      console.error("Submit rating error:", error);
+    }
+  };
+
+  /* ================= PDF HELPER ================= */
+  const getPdfUrl = (pdfUrl?: string) => {
     if (!pdfUrl) return "";
 
-    // Full URL already stored
     if (pdfUrl.startsWith("http")) {
       return pdfUrl;
     }
 
-    // If DB stores /uploads path
     if (pdfUrl.startsWith("/uploads")) {
       return `http://localhost:5000${pdfUrl}`;
     }
 
-    // If only filename stored
     return `http://localhost:5000/uploads/magazines/${pdfUrl}`;
   };
 
   /* ================= LOADING ================= */
   if (loading) {
     return (
-      <div
-        style={{
-          padding: "100px",
-          textAlign: "center",
-          fontSize: "18px",
-        }}
-      >
+      <div style={{ padding: "100px", textAlign: "center" }}>
         Loading magazine reader...
       </div>
     );
@@ -114,20 +176,8 @@ export default function ReadMagazinePage() {
   /* ================= ERROR ================= */
   if (error) {
     return (
-      <div
-        style={{
-          padding: "100px",
-          textAlign: "center",
-        }}
-      >
-        <h2
-          style={{
-            marginBottom: "10px",
-          }}
-        >
-          Error
-        </h2>
-
+      <div style={{ padding: "100px", textAlign: "center" }}>
+        <h2>Error</h2>
         <p>{error}</p>
       </div>
     );
@@ -136,12 +186,7 @@ export default function ReadMagazinePage() {
   /* ================= NOT FOUND ================= */
   if (!magazine) {
     return (
-      <div
-        style={{
-          padding: "100px",
-          textAlign: "center",
-        }}
-      >
+      <div style={{ padding: "100px", textAlign: "center" }}>
         <h2>Magazine not found</h2>
       </div>
     );
@@ -155,94 +200,61 @@ export default function ReadMagazinePage() {
         padding: "40px 20px",
       }}
     >
-      {/* HEADER */}
-      <section
-        style={{
-          textAlign: "center",
-          marginBottom: "50px",
-          maxWidth: "900px",
-          marginInline: "auto",
-        }}
-      >
-        <p
-          style={{
-            color: "var(--primary)",
-            fontWeight: "700",
-            textTransform: "uppercase",
-            letterSpacing: "1px",
-            marginBottom: "15px",
-          }}
-        >
-          Digital Magazine Reader
-        </p>
-
-        <h1
-          style={{
-            fontSize: "44px",
-            fontWeight: "800",
-            marginBottom: "20px",
-            lineHeight: "1.2",
-          }}
-        >
+      {/* ================= HEADER ================= */}
+      <section style={{ textAlign: "center", marginBottom: "50px" }}>
+        <h1 style={{ fontSize: "44px", fontWeight: "800" }}>
           {magazine.title}
         </h1>
 
-        <div
-          style={{
-            display: "inline-flex",
-            gap: "12px",
-            flexWrap: "wrap",
-            marginBottom: "20px",
-          }}
-        >
-          <span
-            style={{
-              background:
-                "rgba(37,99,235,0.1)",
-              color:
-                "var(--primary)",
-              padding: "8px 16px",
-              borderRadius: "30px",
-              fontWeight: "600",
-            }}
-          >
-            Edition: {magazine.edition}
-          </span>
-        </div>
-
-        <p
-          style={{
-            fontSize: "17px",
-            lineHeight: "1.8",
-            color: "var(--muted)",
-          }}
-        >
+        <p style={{ color: "#666" }}>
           {magazine.description}
         </p>
       </section>
 
-      {/* PDF VIEWER */}
+      {/* ================= RATING ================= */}
+      <section style={{ textAlign: "center", marginBottom: "40px" }}>
+        <h3 style={{ marginBottom: "10px" }}>
+          Rate this Magazine
+        </h3>
+
+        <div style={{ fontSize: "40px" }}>
+          {[1, 2, 3, 4, 5].map((star) => (
+            <span
+              key={star}
+              onClick={() => submitRating(star)}
+              style={{
+                cursor: "pointer",
+                color:
+                  selectedRating >= star
+                    ? "#facc15"
+                    : "#d1d5db",
+                marginRight: "5px",
+              }}
+            >
+              ★
+            </span>
+          ))}
+        </div>
+
+        <p style={{ marginTop: "10px", color: "#555" }}>
+          Average Rating: {averageRating} / 5 (
+          {totalRatings} ratings)
+        </p>
+      </section>
+
+      {/* ================= PDF VIEWER ================= */}
       {magazine.pdfUrl ? (
         <div
           style={{
-            background:
-              "var(--card)",
-            border:
-              "1px solid var(--border)",
+            background: "#fff",
             borderRadius: "20px",
             padding: "25px",
-            boxShadow:
-              "var(--shadow-md)",
           }}
         >
           <FlipBookViewer
-            pdfUrl={getPdfUrl(
-              magazine.pdfUrl
-            )}
+            pdfUrl={getPdfUrl(magazine.pdfUrl)}
             title={magazine.title}
-            description={
-              magazine.description
-            }
+            description={magazine.description}
           />
         </div>
       ) : (
@@ -250,25 +262,9 @@ export default function ReadMagazinePage() {
           style={{
             textAlign: "center",
             padding: "60px",
-            background:
-              "var(--card)",
-            border:
-              "1px solid var(--border)",
-            borderRadius: "20px",
           }}
         >
-          <h3
-            style={{
-              marginBottom: "10px",
-            }}
-          >
-            No PDF Available
-          </h3>
-
-          <p>
-            This magazine does not
-            have a PDF uploaded yet.
-          </p>
+          No PDF Available
         </div>
       )}
     </div>

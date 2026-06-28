@@ -1,23 +1,50 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 export default function CreateMagazinePage() {
   const router = useRouter();
 
+  const [categories, setCategories] = useState([]);
+
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [edition, setEdition] = useState("");
   const [categoryId, setCategoryId] = useState("");
+
   const [coverImage, setCoverImage] = useState(null);
   const [pdfFile, setPdfFile] = useState(null);
-  const [featured, setFeatured] = useState(false);
 
+  const [featured, setFeatured] = useState(false);
   const [status, setStatus] = useState("DRAFT");
-  const [scheduledPublishDate, setScheduledPublishDate] = useState("");
+
+  const [publishedDate, setPublishedDate] = useState("");
+  const [scheduledPublishDate, setScheduledPublishDate] =
+    useState("");
 
   const [loading, setLoading] = useState(false);
+
+  /* ================= FETCH CATEGORIES ================= */
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  const fetchCategories = async () => {
+    try {
+      const res = await fetch(
+        "http://localhost:5000/api/categories"
+      );
+
+      const data = await res.json();
+
+      if (data.success) {
+        setCategories(data.data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch categories", error);
+    }
+  };
 
   /* ================= SLUG ================= */
   const generateSlug = (text) =>
@@ -27,20 +54,25 @@ export default function CreateMagazinePage() {
       .replace(/\s+/g, "-")
       .replace(/[^a-z0-9-]/g, "");
 
-  /* ================= PREVIEW (ALWAYS ON) ================= */
+  /* ================= PREVIEW ================= */
   const handlePreview = () => {
     if (!title || !description || !edition) {
       alert("Fill Title, Description and Edition first");
       return;
     }
 
+    const selectedCategory = categories.find(
+      (cat) => cat.id === Number(categoryId)
+    );
+
     const previewData = {
       title,
       description,
       edition,
-      categoryId,
+      category: selectedCategory?.name || "",
       featured,
       status,
+      publishedDate,
       scheduledPublishDate,
       coverImage: coverImage
         ? URL.createObjectURL(coverImage)
@@ -71,7 +103,9 @@ export default function CreateMagazinePage() {
       }
 
       if (!title || !edition || !categoryId) {
-        alert("Title, Edition and Category are required");
+        alert(
+          "Title, Edition and Category are required"
+        );
         return;
       }
 
@@ -94,10 +128,22 @@ export default function CreateMagazinePage() {
       formData.append("featured", String(featured));
       formData.append("status", status);
 
-      if (status === "SCHEDULED" && scheduledPublishDate) {
+      if (publishedDate) {
+        formData.append(
+          "publishedDate",
+          new Date(publishedDate).toISOString()
+        );
+      }
+
+      if (
+        status === "SCHEDULED" &&
+        scheduledPublishDate
+      ) {
         formData.append(
           "scheduledPublishDate",
-          new Date(scheduledPublishDate).toISOString()
+          new Date(
+            scheduledPublishDate
+          ).toISOString()
         );
       }
 
@@ -138,23 +184,36 @@ export default function CreateMagazinePage() {
       setPdfFile(null);
       setFeatured(false);
       setStatus("DRAFT");
+      setPublishedDate("");
       setScheduledPublishDate("");
 
       router.push("/admin/magazines");
     } catch (error) {
       console.error(error);
-      alert(error.message || "Something went wrong");
+      alert(
+        error.message || "Something went wrong"
+      );
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={{ maxWidth: "900px", margin: "40px auto" }}>
-      <h1 className="admin-title">Upload New Magazine</h1>
+    <div
+      style={{
+        maxWidth: "900px",
+        margin: "40px auto",
+      }}
+    >
+      <h1 className="admin-title">
+        Upload New Magazine
+      </h1>
 
-      <form onSubmit={handleSubmit} className="admin-form">
-
+      <form
+        onSubmit={handleSubmit}
+        className="admin-form"
+      >
+        {/* TITLE */}
         <label>Magazine Title</label>
         <input
           className="admin-input"
@@ -163,13 +222,17 @@ export default function CreateMagazinePage() {
           required
         />
 
+        {/* DESCRIPTION */}
         <label>Description</label>
         <textarea
           className="admin-textarea"
           value={description}
-          onChange={(e) => setDescription(e.target.value)}
+          onChange={(e) =>
+            setDescription(e.target.value)
+          }
         />
 
+        {/* EDITION */}
         <label>Edition</label>
         <input
           className="admin-input"
@@ -178,53 +241,87 @@ export default function CreateMagazinePage() {
           required
         />
 
-        <label>Category ID</label>
-        <input
-          type="number"
-          className="admin-input"
+        {/* CATEGORY DROPDOWN */}
+        <label>Category</label>
+        <select
+          className="admin-select"
           value={categoryId}
-          onChange={(e) => setCategoryId(e.target.value)}
+          onChange={(e) =>
+            setCategoryId(e.target.value)
+          }
           required
+        >
+          <option value="">Select Category</option>
+
+          {categories.map((cat) => (
+            <option key={cat.id} value={cat.id}>
+              {cat.name}
+            </option>
+          ))}
+        </select>
+
+        {/* PUBLISH DATE */}
+        <label>Published Date</label>
+        <input
+          type="date"
+          className="admin-input"
+          value={publishedDate}
+          onChange={(e) =>
+            setPublishedDate(e.target.value)
+          }
         />
 
+        {/* COVER */}
         <label>Cover Image</label>
         <input
           type="file"
           accept="image/*"
           onChange={(e) =>
-            setCoverImage(e.target.files?.[0] || null)
+            setCoverImage(
+              e.target.files?.[0] || null
+            )
           }
         />
 
+        {/* PDF */}
         <label>PDF File</label>
         <input
           type="file"
           accept=".pdf"
           onChange={(e) =>
-            setPdfFile(e.target.files?.[0] || null)
+            setPdfFile(
+              e.target.files?.[0] || null
+            )
           }
         />
 
+        {/* FEATURED */}
         <label>
           <input
             type="checkbox"
             checked={featured}
-            onChange={(e) => setFeatured(e.target.checked)}
+            onChange={(e) =>
+              setFeatured(e.target.checked)
+            }
           />
           Featured Magazine
         </label>
 
+        {/* STATUS */}
         <label>Status</label>
         <select
           className="admin-select"
           value={status}
-          onChange={(e) => setStatus(e.target.value)}
+          onChange={(e) =>
+            setStatus(e.target.value)
+          }
         >
           <option value="DRAFT">Draft</option>
           <option value="SCHEDULED">Scheduled</option>
           <option value="PUBLISHED">Published</option>
         </select>
 
+        {/* SCHEDULE */}
         {status === "SCHEDULED" && (
           <>
             <label>Schedule Date & Time</label>
@@ -232,7 +329,9 @@ export default function CreateMagazinePage() {
               type="datetime-local"
               value={scheduledPublishDate}
               onChange={(e) =>
-                setScheduledPublishDate(e.target.value)
+                setScheduledPublishDate(
+                  e.target.value
+                )
               }
               className="admin-input"
             />
@@ -252,10 +351,11 @@ export default function CreateMagazinePage() {
             className="admin-button"
             disabled={loading}
           >
-            {loading ? "Uploading..." : "Upload Magazine"}
+            {loading
+              ? "Uploading..."
+              : "Upload Magazine"}
           </button>
 
-          {/* ✅ ALWAYS VISIBLE PREVIEW */}
           <button
             type="button"
             onClick={handlePreview}
@@ -272,7 +372,6 @@ export default function CreateMagazinePage() {
             Preview
           </button>
         </div>
-
       </form>
     </div>
   );

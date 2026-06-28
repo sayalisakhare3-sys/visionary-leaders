@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "../context/ThemeContext";
 
-import { FiSearch } from "react-icons/fi";
+import { FiSearch, FiChevronDown } from "react-icons/fi";
 import { BiCategory } from "react-icons/bi";
 
 export default function Navbar() {
@@ -32,8 +32,8 @@ export default function Navbar() {
 
   const navBg =
     isDark || isCorporate
-      ? "rgba(15,23,42,0.95)"
-      : "rgba(255,255,255,0.95)";
+      ? "rgba(15,23,42,0.96)"
+      : "rgba(255,255,255,0.96)";
 
   const textColor =
     isDark || isCorporate ? "#ffffff" : "#0f172a";
@@ -46,7 +46,23 @@ export default function Navbar() {
       ? "1px solid #374151"
       : "1px solid #d1d5db";
 
-  // Close dropdown on outside click
+  const dropdownBg =
+    isDark || isCorporate ? "#111827" : "#ffffff";
+
+  const dropdownText =
+    isDark || isCorporate ? "#ffffff" : "#0f172a";
+
+  const categories = [
+    "All",
+    "Business",
+    "Technology",
+    "Startups",
+    "AI",
+    "Finance",
+    "Leadership",
+    "Innovation",
+  ];
+
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (
@@ -66,15 +82,6 @@ export default function Navbar() {
       );
   }, []);
 
-  const categories = [
-    "All",
-    "Business",
-    "Technology",
-    "Startups",
-    "AI",
-    "Finance",
-  ];
-
   return (
     <nav
       style={{
@@ -84,12 +91,7 @@ export default function Navbar() {
         padding: "16px 40px",
         background: navBg,
         backdropFilter: "blur(14px)",
-        WebkitBackdropFilter: "blur(14px)",
-        borderBottom: isDark
-          ? "1px solid #1f2937"
-          : isCorporate
-          ? "1px solid #1e3a8a"
-          : "1px solid #e5e7eb",
+        borderBottom: "1px solid rgba(255,255,255,0.08)",
         position: "sticky",
         top: 0,
         zIndex: 1000,
@@ -124,7 +126,6 @@ export default function Navbar() {
           style={{
             fontSize: "24px",
             fontWeight: 800,
-            letterSpacing: "-0.5px",
           }}
         >
           Visionary Leaders
@@ -144,7 +145,7 @@ export default function Navbar() {
           style={{
             display: "flex",
             alignItems: "center",
-            gap: "18px",
+            gap: "22px",
             position: "relative",
           }}
         >
@@ -169,73 +170,74 @@ export default function Navbar() {
             </Link>
           ))}
 
-          {/* Categories Dropdown Button */}
-          <button
-            onClick={() =>
-              setShowCategories(!showCategories)
-            }
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-              background: "transparent",
-              border: "none",
-              color: textColor,
-              fontWeight: 500,
-              cursor: "pointer",
-              fontSize: "15px",
-            }}
-          >
-            <BiCategory size={18} />
-            Categories
-          </button>
-
           {/* CATEGORY DROPDOWN */}
-          {showCategories && (
-            <div
-              ref={dropdownRef}
+          <div
+            ref={dropdownRef}
+            style={{ position: "relative" }}
+          >
+            <button
+              onClick={() =>
+                setShowCategories(!showCategories)
+              }
               style={{
-                position: "absolute",
-                top: "55px",
-                left: "50%",
-                transform: "translateX(-50%)",
-                background: "#ffffff",
-                border: "1px solid #e5e7eb",
-                borderRadius: "12px",
-                padding: "12px",
                 display: "flex",
-                flexDirection: "column",
+                alignItems: "center",
                 gap: "8px",
-                minWidth: "220px",
-                boxShadow:
-                  "0 10px 30px rgba(0,0,0,0.15)",
-                zIndex: 2000,
+                background: "transparent",
+                border: "none",
+                color: textColor,
+                fontWeight: 600,
+                cursor: "pointer",
+                fontSize: "15px",
               }}
             >
-              {categories.map((cat) => (
-                <Link
-                  key={cat}
-                  href={`/magazines?category=${encodeURIComponent(
-                    cat
-                  )}`}
-                  onClick={() =>
-                    setShowCategories(false)
-                  }
-                  style={{
-                    padding: "10px 12px",
-                    borderRadius: "8px",
-                    textDecoration: "none",
-                    color: "#0f172a",
-                    fontSize: "14px",
-                    fontWeight: 500,
-                    transition: "0.2s ease",
-                  }}
-                >
-                  {cat}
-                </Link>
-              ))}
-            </div>
-          )}
+              <BiCategory size={18} />
+              Categories
+              <FiChevronDown size={16} />
+            </button>
+
+            {showCategories && (
+              <div
+                style={{
+                  position: "absolute",
+                  top: "48px",
+                  left: "0",
+                  background: dropdownBg,
+                  borderRadius: "14px",
+                  minWidth: "240px",
+                  overflow: "hidden",
+                  boxShadow:
+                    "0 20px 40px rgba(0,0,0,0.18)",
+                  border: "1px solid rgba(255,255,255,0.08)",
+                  zIndex: 2000,
+                }}
+              >
+                {categories.map((cat) => (
+                  <Link
+                    key={cat}
+                    href={`/magazines?category=${encodeURIComponent(
+                      cat
+                    )}`}
+                    onClick={() =>
+                      setShowCategories(false)
+                    }
+                    style={{
+                      display: "block",
+                      padding: "14px 18px",
+                      color: dropdownText,
+                      textDecoration: "none",
+                      fontSize: "14px",
+                      fontWeight: 500,
+                      borderBottom:
+                        "1px solid rgba(255,255,255,0.05)",
+                    }}
+                  >
+                    {cat}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* SEARCH */}
@@ -288,7 +290,7 @@ export default function Navbar() {
           </button>
         </div>
 
-        {/* THEME SELECTOR */}
+        {/* THEME */}
         <select
           value={theme}
           onChange={(e) =>
@@ -303,11 +305,8 @@ export default function Navbar() {
             padding: "9px 12px",
             borderRadius: "8px",
             border: inputBorder,
-            background: "#fff",
-            color: "#0f172a",
             cursor: "pointer",
             fontWeight: 500,
-            outline: "none",
           }}
         >
           <option value="light">☀️ Light</option>
@@ -315,7 +314,7 @@ export default function Navbar() {
           <option value="corporate">🏢 Corporate</option>
         </select>
 
-        {/* SUBSCRIBE BUTTON */}
+        {/* SUBSCRIBE */}
         <Link
           href="/subscribers"
           style={{
@@ -326,8 +325,6 @@ export default function Navbar() {
             borderRadius: "10px",
             fontWeight: 700,
             textDecoration: "none",
-            boxShadow:
-              "0 8px 20px rgba(37,99,235,0.25)",
           }}
         >
           Subscribe

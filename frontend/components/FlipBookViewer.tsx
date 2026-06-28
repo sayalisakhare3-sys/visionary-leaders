@@ -1,64 +1,54 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import HTMLFlipBook from "react-pageflip";
 import { Document, Page, pdfjs } from "react-pdf";
-
 import "react-pdf/dist/Page/TextLayer.css";
 import "react-pdf/dist/Page/AnnotationLayer.css";
+import "@/styles/magazines.css";
 
 pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+
+const FlipBook = HTMLFlipBook as any;
 
 interface Props {
   pdfUrl: string;
   title?: string;
-  description?: string;
 }
 
 export default function FlipBookViewer({
   pdfUrl,
-  title,
-  description,
 }: Props) {
-  const [numPages, setNumPages] = useState(0);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [loading, setLoading] = useState(true);
-
-  const [zoom, setZoom] = useState(1);
-
-  const [bookWidth, setBookWidth] = useState(500);
-  const [bookHeight, setBookHeight] = useState(700);
-
-  const [summary, setSummary] = useState("");
-  const [summaryLoading, setSummaryLoading] =
-    useState(false);
-
   const flipBookRef = useRef<any>(null);
 
-  /* Viewport-fit sizing */
+  const [numPages, setNumPages] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [zoom, setZoom] = useState(1);
+
+  const [summary, setSummary] = useState("");
+  const [translatedText, setTranslatedText] = useState("");
+  const [rating, setRating] = useState(0);
+
+  /* SAME WIDTH, SMALLER HEIGHT */
+  const [bookWidth, setBookWidth] = useState(500);
+  const [bookHeight, setBookHeight] = useState(580);
+
   useEffect(() => {
     const updateSize = () => {
-      const screenHeight = window.innerHeight;
-
-      // Fit inside viewport with toolbar/header spacing
-      const calculatedHeight = screenHeight - 220;
-
-      // Standard magazine ratio
-      const calculatedWidth = calculatedHeight * 0.72;
-
-      setBookHeight(calculatedHeight);
-      setBookWidth(calculatedWidth);
+      if (window.innerWidth < 768) {
+        setBookWidth(500);
+        setBookHeight(520);
+      } else {
+        setBookWidth(500);
+        setBookHeight(580);
+      }
     };
 
     updateSize();
-
     window.addEventListener("resize", updateSize);
 
     return () =>
-      window.removeEventListener(
-        "resize",
-        updateSize
-      );
+      window.removeEventListener("resize", updateSize);
   }, []);
 
   const onDocumentLoadSuccess = ({
@@ -67,329 +57,180 @@ export default function FlipBookViewer({
     numPages: number;
   }) => {
     setNumPages(numPages);
-    setLoading(false);
   };
 
   const onFlip = (e: any) => {
     setCurrentPage(e.data + 1);
   };
 
-  const previousPage = () => {
+  const prevPage = () =>
     flipBookRef.current?.pageFlip()?.flipPrev();
-  };
 
-  const nextPage = () => {
+  const nextPage = () =>
     flipBookRef.current?.pageFlip()?.flipNext();
-  };
 
-  const zoomIn = () => {
+  const zoomIn = () =>
     setZoom((prev) => Math.min(prev + 0.2, 2));
-  };
 
-  const zoomOut = () => {
+  const zoomOut = () =>
     setZoom((prev) => Math.max(prev - 0.2, 0.8));
-  };
 
-  const fullscreen = () => {
-    const element =
-      document.getElementById(
-        "flipbook-container"
-      );
-
-    if (
-      element &&
-      element.requestFullscreen
-    ) {
-      element.requestFullscreen();
-    }
+  const handleFullscreen = () => {
+    const el = document.getElementById(
+      "magazine-reader"
+    );
+    el?.requestFullscreen();
   };
 
   const generateSummary = async () => {
-    try {
-      setSummaryLoading(true);
+    setSummary("Generating summary...");
+  };
 
-      const res = await fetch(
-        "http://localhost:5000/api/ai/summarize",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type":
-              "application/json",
-          },
-          body: JSON.stringify({
-            title: title || "",
-            description:
-              description || "",
-            pdfUrl,
-          }),
-        }
-      );
-
-      const data = await res.json();
-
-      if (data.success) {
-        setSummary(data.summary);
-      } else {
-        setSummary(
-          "Failed to generate summary."
-        );
-      }
-    } catch (error) {
-      console.error(error);
-      setSummary(
-        "Failed to generate summary."
-      );
-    } finally {
-      setSummaryLoading(false);
-    }
+  const translatePdf = async () => {
+    setTranslatedText("Translated PDF content...");
   };
 
   return (
-    <div
-      id="flipbook-container"
-      style={{
-        width: "100%",
-        textAlign: "center",
-        padding: "20px",
-        overflow: "hidden",
-      }}
-    >
-      {/* Controls */}
+    <div className="reader-page">
+      {/* BLACK BOX */}
       <div
-        style={{
-          display: "flex",
-          justifyContent: "center",
-          gap: "12px",
-          flexWrap: "wrap",
-          marginBottom: "20px",
-        }}
+        id="magazine-reader"
+        className="flipbook-black-box"
       >
-        <button
-          onClick={previousPage}
-          style={buttonStyle}
-        >
-          ❮ Previous
-        </button>
+        {/* TOOLBAR */}
+        <div className="flipbook-toolbar">
+          <button onClick={prevPage}>⬅</button>
 
-        <button
-          onClick={nextPage}
-          style={buttonStyle}
-        >
-          Next ❯
-        </button>
+          <button onClick={nextPage}>➡</button>
 
-        <button
-          onClick={zoomOut}
-          style={buttonStyle}
-        >
-          ➖ Zoom Out
-        </button>
+          <button onClick={zoomIn}>➕</button>
 
-        <button
-          onClick={zoomIn}
-          style={buttonStyle}
-        >
-          ➕ Zoom In
-        </button>
+          <button onClick={zoomOut}>➖</button>
 
-        <button
-          onClick={generateSummary}
-          style={{
-            ...buttonStyle,
-            background: "#f59e0b",
-          }}
-        >
-          📝 Summary
-        </button>
+          <a href={pdfUrl} target="_blank">
+            ⬇
+          </a>
 
-        <button
-          onClick={fullscreen}
-          style={{
-            ...buttonStyle,
-            background: "#7c3aed",
-          }}
-        >
-          ⛶ Fullscreen
-        </button>
+          <button onClick={handleFullscreen}>
+            ⛶
+          </button>
 
-        <a
-          href={pdfUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            ...buttonStyle,
-            background: "#16a34a",
-            textDecoration: "none",
-            display: "inline-flex",
-            alignItems: "center",
-          }}
-        >
-          ⬇ Download PDF
-        </a>
-      </div>
+          <div className="flipbook-page-number">
+            {currentPage} / {numPages}
+          </div>
+        </div>
 
-      {/* Summary */}
-      {(summaryLoading || summary) && (
+        {/* PDF */}
         <div
+          className="flipbook-viewer"
           style={{
-            maxWidth: "900px",
-            margin: "0 auto 25px",
-            padding: "20px",
-            background: "#f8fafc",
-            border:
-              "1px solid #e2e8f0",
-            borderRadius: "12px",
-            textAlign: "left",
+            minHeight: `${bookHeight}px`,
           }}
         >
-          <h3
-            style={{
-              marginBottom: "10px",
-            }}
+          <Document
+            file={pdfUrl}
+            onLoadSuccess={onDocumentLoadSuccess}
           >
-            Magazine Summary
-          </h3>
-
-          {summaryLoading ? (
-            <p>Generating summary...</p>
-          ) : (
-            <p>{summary}</p>
-          )}
-        </div>
-      )}
-
-      {/* Page Counter */}
-      {!loading && (
-        <div
-          style={{
-            marginBottom: "20px",
-            fontSize: "18px",
-            fontWeight: "700",
-          }}
-        >
-          Page {currentPage} of{" "}
-          {numPages}
-        </div>
-      )}
-
-      {/* Flipbook */}
-      <Document
-        file={pdfUrl}
-        onLoadSuccess={
-          onDocumentLoadSuccess
-        }
-        loading={
-          <h2>Loading Magazine...</h2>
-        }
-        error={
-          <h2>Failed to load PDF</h2>
-        }
-      >
-        {!loading &&
-          numPages > 0 && (
             <div
               style={{
-                display: "flex",
-                justifyContent:
-                  "center",
+                transform: `scale(${zoom})`,
+                transformOrigin: "center center",
               }}
             >
-              <div
+              <FlipBook
+                ref={flipBookRef}
+                width={bookWidth}
+                height={bookHeight}
+                onFlip={onFlip}
+                showCover={false}
+              >
+                {Array.from(
+                  { length: numPages },
+                  (_, index) => (
+                    <div
+                      key={index}
+                      className="flipbook-page"
+                    >
+                      <Page
+                        pageNumber={index + 1}
+                        height={bookHeight}
+                        renderTextLayer={false}
+                        renderAnnotationLayer={false}
+                      />
+                    </div>
+                  )
+                )}
+              </FlipBook>
+            </div>
+          </Document>
+        </div>
+      </div>
+
+      {/* BELOW PDF */}
+      <div className="bottomSection">
+        {/* ACTION BUTTONS */}
+        <div className="magazine-bottom-actions">
+          <button
+            className="summary-btn"
+            onClick={generateSummary}
+          >
+            Generate Summary
+          </button>
+
+          <button
+            className="translate-btn"
+            onClick={translatePdf}
+          >
+            Translate PDF
+          </button>
+
+          <a
+            href={pdfUrl}
+            target="_blank"
+            className="download-btn"
+          >
+            Download PDF
+          </a>
+        </div>
+
+        {/* RATING */}
+        <div className="magazine-rating-section">
+          <h3>Rate this magazine</h3>
+
+          <div className="rating-stars">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <span
+                key={star}
+                onClick={() => setRating(star)}
                 style={{
-                  transform: `scale(${zoom})`,
-                  transformOrigin:
-                    "center top",
-                  transition:
-                    "transform 0.3s ease",
+                  color:
+                    star <= rating
+                      ? "#f59e0b"
+                      : "#d1d5db",
                 }}
               >
-                <HTMLFlipBook
-                  width={bookWidth}
-                  height={bookHeight}
-                  ref={flipBookRef}
-                  onFlip={onFlip}
-                  showCover={true}
-                  drawShadow={true}
-                  flippingTime={900}
-                  usePortrait={true}
-                  startPage={0}
-                  mobileScrollSupport={
-                    false
-                  }
-                  className=""
-                  style={{}}
-                  minWidth={bookWidth}
-                  maxWidth={bookWidth}
-                  minHeight={bookHeight}
-                  maxHeight={bookHeight}
-                  size="fixed"
-                  maxShadowOpacity={0.5}
-                  autoSize={false}
-                  clickEventForward={
-                    true
-                  }
-                  useMouseEvents={true}
-                  swipeDistance={30}
-                  showPageCorners={true}
-                  disableFlipByClick={
-                    false
-                  }
-                  startZIndex={0}
-                >
-                  {Array.from(
-                    {
-                      length: numPages,
-                    },
-                    (_, index) => (
-                      <div
-                        key={index}
-                        style={{
-                          width: `${bookWidth}px`,
-                          height: `${bookHeight}px`,
-                          background:
-                            "#fff",
-                          display:
-                            "flex",
-                          justifyContent:
-                            "center",
-                          alignItems:
-                            "center",
-                          overflow:
-                            "hidden",
-                        }}
-                      >
-                        <Page
-                          pageNumber={
-                            index + 1
-                          }
-                          height={
-                            bookHeight - 20
-                          }
-                          renderTextLayer={
-                            false
-                          }
-                          renderAnnotationLayer={
-                            false
-                          }
-                        />
-                      </div>
-                    )
-                  )}
-                </HTMLFlipBook>
-              </div>
-            </div>
-          )}
-      </Document>
+                ★
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* SUMMARY */}
+        {summary && (
+          <div className="summary-box">
+            <h3>Summary</h3>
+            <p>{summary}</p>
+          </div>
+        )}
+
+        {/* TRANSLATION */}
+        {translatedText && (
+          <div className="translate-box">
+            <h3>Translated PDF</h3>
+            <p>{translatedText}</p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
-
-const buttonStyle = {
-  background: "#2563eb",
-  color: "#fff",
-  border: "none",
-  padding: "10px 18px",
-  borderRadius: "8px",
-  cursor: "pointer",
-  fontWeight: "600",
-};

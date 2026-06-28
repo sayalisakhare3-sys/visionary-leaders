@@ -3,32 +3,41 @@
 import Link from "next/link";
 
 export interface Magazine {
+  id?: number;
   _id?: string;
   title: string;
   description?: string;
   edition?: string;
   coverImage?: string;
-  category?: string | { name: string };
+  category?: {
+    id?: number;
+    name: string;
+    slug?: string;
+  };
 }
 
 type Props = {
   magazine: Magazine;
 };
 
-export default function MagazineCard({ magazine }: Props) {
+export default function MagazineCard({
+  magazine,
+}: Props) {
   if (!magazine) return null;
 
   const categoryName =
-    typeof magazine.category === "string"
-      ? magazine.category
-      : magazine.category?.name || "General";
+    magazine.category?.name || "General";
 
   const imageUrl =
-    magazine.coverImage && magazine.coverImage.trim() !== ""
-      ? magazine.coverImage
+    magazine.coverImage &&
+    magazine.coverImage.trim() !== ""
+      ? magazine.coverImage.startsWith("http")
+        ? magazine.coverImage
+        : `http://localhost:5000${magazine.coverImage}`
       : "/default-magazine.jpg";
 
-  const magazineId = magazine._id || "";
+  const magazineId =
+    magazine.id || magazine._id;
 
   return (
     <div
@@ -47,11 +56,11 @@ export default function MagazineCard({ magazine }: Props) {
         transition: "transform 0.3s ease",
       }}
     >
-      {/* IMAGE SECTION */}
+      {/* IMAGE */}
       <div
         style={{
           position: "relative",
-          height: "320px",
+          height: "280px",
           overflow: "hidden",
         }}
       >
@@ -110,8 +119,11 @@ export default function MagazineCard({ magazine }: Props) {
         {/* IMAGE */}
         <img
           src={imageUrl}
-          alt={magazine.title || "Magazine"}
-          className="magazine-image"
+          alt={magazine.title}
+          onError={(e) => {
+            e.currentTarget.src =
+              "/default-magazine.jpg";
+          }}
           style={{
             width: "100%",
             height: "100%",
@@ -133,9 +145,10 @@ export default function MagazineCard({ magazine }: Props) {
       >
         <h3
           style={{
-            fontSize: "22px",
+            fontSize: "20px",
             fontWeight: "700",
             lineHeight: "1.4",
+            minHeight: "56px",
           }}
         >
           {magazine.title}
@@ -146,6 +159,7 @@ export default function MagazineCard({ magazine }: Props) {
             fontSize: "14px",
             color: "var(--muted)",
             lineHeight: "1.7",
+            minHeight: "80px",
           }}
         >
           {magazine.description?.slice(0, 100) ||
@@ -153,13 +167,12 @@ export default function MagazineCard({ magazine }: Props) {
         </p>
 
         <Link
-          href={magazineId ? `/magazines/${magazineId}` : "#"}
+          href={`/magazines/${magazineId}/read`}
           style={{
             marginTop: "auto",
             display: "inline-flex",
             alignItems: "center",
             justifyContent: "center",
-            gap: "8px",
             padding: "14px 18px",
             borderRadius: "12px",
             background: "var(--primary)",

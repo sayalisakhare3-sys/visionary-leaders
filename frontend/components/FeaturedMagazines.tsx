@@ -9,12 +9,14 @@ interface Magazine {
   title: string;
   description?: string;
   coverImage?: string;
-  category?: {
-    id?: number;
-    name: string;
-    slug?: string;
-  };
   edition?: string;
+  featured?: boolean;
+  categoryId?: number;
+  category?: {
+    id: number;
+    name: string;
+    slug: string;
+  };
 }
 
 type Props = {
@@ -37,10 +39,11 @@ export default function FeaturedMagazines({
       setLoading(true);
       setError("");
 
-      let url = "http://localhost:5000/api/magazines";
+      let url =
+        "http://localhost:5000/api/magazines?featured=true";
 
       if (category !== "All") {
-        url += `?category=${encodeURIComponent(category)}`;
+        url += `&category=${encodeURIComponent(category)}`;
       }
 
       const response = await fetch(url);
@@ -51,13 +54,11 @@ export default function FeaturedMagazines({
 
       const data = await response.json();
 
-      const fetchedMagazines: Magazine[] = Array.isArray(data?.data)
-        ? data.data
-        : Array.isArray(data)
-        ? data
-        : [];
-
-      setMagazines(fetchedMagazines.slice(0, 6));
+      if (data.success) {
+        setMagazines((data.data || []).slice(0, 6));
+      } else {
+        setMagazines([]);
+      }
     } catch (error: any) {
       console.error("Fetch Magazine Error:", error);
       setError(error.message || "Something went wrong");
@@ -87,13 +88,27 @@ export default function FeaturedMagazines({
         }}
       >
         <div>
-          <h2 style={{ fontSize: "2.5rem", marginBottom: "12px" }}>
-            Featured <span className="gradient-text">Magazines</span>
+          <h2
+            style={{
+              fontSize: "2.5rem",
+              marginBottom: "12px",
+            }}
+          >
+            Featured{" "}
+            <span className="gradient-text">
+              Magazines
+            </span>
           </h2>
 
-          <p style={{ maxWidth: "650px", color: "var(--muted)" }}>
-            Explore premium editions featuring global leaders, innovation insights,
-            entrepreneurship stories, and future business trends.
+          <p
+            style={{
+              maxWidth: "650px",
+              color: "var(--muted)",
+            }}
+          >
+            Explore premium editions featuring leadership,
+            business growth, startups, technology and
+            future trends.
           </p>
         </div>
 
@@ -118,7 +133,8 @@ export default function FeaturedMagazines({
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))",
+            gridTemplateColumns:
+              "repeat(auto-fit,minmax(280px,1fr))",
             gap: "28px",
           }}
         >
@@ -153,40 +169,51 @@ export default function FeaturedMagazines({
       )}
 
       {/* EMPTY */}
-      {!loading && !error && magazines.length === 0 && (
-        <div
-          style={{
-            textAlign: "center",
-            padding: "80px 20px",
-            border: "1px dashed var(--border)",
-            borderRadius: "20px",
-            background: "var(--card)",
-          }}
-        >
-          <h3>No magazines found</h3>
-          <p style={{ marginTop: "10px", color: "var(--muted)" }}>
-            This category is currently empty.
-          </p>
-        </div>
-      )}
+      {!loading &&
+        !error &&
+        magazines.length === 0 && (
+          <div
+            style={{
+              textAlign: "center",
+              padding: "80px 20px",
+              border: "1px dashed var(--border)",
+              borderRadius: "20px",
+              background: "var(--card)",
+            }}
+          >
+            <h3>No magazines found</h3>
+
+            <p
+              style={{
+                marginTop: "10px",
+                color: "var(--muted)",
+              }}
+            >
+              This category has no featured magazines yet.
+            </p>
+          </div>
+        )}
 
       {/* GRID */}
-      {!loading && !error && magazines.length > 0 && (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))",
-            gap: "28px",
-          }}
-        >
-          {magazines.map((magazine) => (
-            <MagazineCard
-              key={magazine.id}
-              magazine={magazine}
-            />
-          ))}
-        </div>
-      )}
+      {!loading &&
+        !error &&
+        magazines.length > 0 && (
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns:
+                "repeat(auto-fit,minmax(280px,1fr))",
+              gap: "28px",
+            }}
+          >
+            {magazines.map((magazine) => (
+              <MagazineCard
+                key={magazine.id}
+                magazine={magazine}
+              />
+            ))}
+          </div>
+        )}
     </section>
   );
 }

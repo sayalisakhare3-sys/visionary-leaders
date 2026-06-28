@@ -8,135 +8,140 @@ datasource db {
 }
 
 model User {
-  id        Int       @id @default(autoincrement())
-  name      String
-  email     String    @unique
-  password  String
-  role      UserRole  @default(ADMIN)
+  id       Int      @id @default(autoincrement())
+  name     String
+  email    String   @unique
+  password String
+  role     UserRole @default(ADMIN)
 
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  articles  Article[]
+  articles Article[]
 }
 
 model Category {
-  id          Int       @id @default(autoincrement())
+  id          Int     @id @default(autoincrement())
   name        String
-  slug        String    @unique
+  slug        String  @unique
   description String?
 
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  articles    Article[]
+  articles  Article[]
+  magazines Magazine[] // NEW RELATION
 }
 
 model Article {
-  id                   Int       @id @default(autoincrement())
-  title                String
-  slug                 String    @unique
-  summary              String?
-  aiSummary            String?
-  content              String
+  id        Int     @id @default(autoincrement())
+  title     String
+  slug      String  @unique
+  summary   String?
+  aiSummary String?
+  content   String
 
-  seoTitle             String?
-  seoDescription       String?
-  tags                 Json?
+  seoTitle       String?
+  seoDescription String?
+  tags           Json?
 
-  featured             Boolean   @default(false)
-  featuredImage        String?
+  featured      Boolean @default(false)
+  featuredImage String?
 
   status               String    @default("DRAFT")
   publishDate          DateTime?
   scheduledPublishDate DateTime?
 
-  categoryId           Int
-  authorId             Int
+  categoryId Int
+  authorId   Int
 
-  createdAt            DateTime  @default(now())
-  updatedAt            DateTime  @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  author               User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  category             Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  author   User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
 }
 
 model Magazine {
-  id                   Int               @id @default(autoincrement())
-  title                String
-  slug                 String            @unique
-  edition              String?
-  description          String?
-  aiSummary            String?
+  id          Int     @id @default(autoincrement())
+  title       String
+  slug        String  @unique
+  edition     String?
+  description String?
+  aiSummary   String?
 
-  coverImage           String?
-  pdfUrl               String?
+  coverImage String?
+  pdfUrl     String?
 
-  featured             Boolean           @default(false)
+  featured Boolean @default(false)
 
-  status               String            @default("DRAFT")
+  status String @default("DRAFT")
+
   publishDate          DateTime?
   scheduledPublishDate DateTime?
+  displayDate          DateTime?
 
-  categoryId           Int?
+  categoryId Int? // FK
 
-  createdAt            DateTime          @default(now())
-  updatedAt            DateTime          @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  ratings              MagazineRating[]
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull) // NEW RELATION
+
+  ratings MagazineRating[]
 }
 
 model MagazineRating {
-  id         Int       @id @default(autoincrement())
+  id         Int      @id @default(autoincrement())
   magazineId Int
   rating     Int
-  createdAt  DateTime  @default(now())
+  createdAt  DateTime @default(now())
 
-  magazine   Magazine  @relation(fields: [magazineId], references: [id], onDelete: Cascade)
+  magazine Magazine @relation(fields: [magazineId], references: [id], onDelete: Cascade)
 }
 
 model Blog {
-  id                   Int       @id @default(autoincrement())
-  title                String
-  excerpt              String
-  aiSummary            String?
-  content              String
+  id        Int     @id @default(autoincrement())
+  title     String
+  excerpt   String
+  aiSummary String?
+  content   String
 
-  image                String?
-  author               String?
-  category             String?
+  image    String?
+  author   String?
+  category String?
 
   status               String    @default("DRAFT")
   publishDate          DateTime?
   scheduledPublishDate DateTime?
 
-  createdAt            DateTime  @default(now())
-  updatedAt            DateTime  @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model News {
-  id                   Int       @id @default(autoincrement())
-  title                String
-  aiSummary            String?
-  content              String
+  id        Int     @id @default(autoincrement())
+  title     String
+  aiSummary String?
+  content   String
 
-  image                String?
-  author               String?
-  category             String?
-  source               String?
+  image    String?
+  author   String?
+  category String?
+  source   String?
 
   status               String    @default("DRAFT")
   publishDate          DateTime?
   scheduledPublishDate DateTime?
 
-  createdAt            DateTime  @default(now())
-  updatedAt            DateTime  @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Subscriber {
-  id        String    @id @default(uuid())
-  email     String    @unique
-  createdAt DateTime  @default(now())
+  id        String   @id @default(uuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
 }
 
 enum UserRole {

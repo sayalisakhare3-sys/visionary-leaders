@@ -9,10 +9,15 @@ export default function EditMagazinePage() {
   const router = useRouter();
 
   const [loading, setLoading] = useState(false);
+  const [categories, setCategories] = useState([]);
+
   const [coverImage, setCoverImage] = useState(null);
   const [pdfFile, setPdfFile] = useState(null);
 
   const [scheduledPublishDate, setScheduledPublishDate] =
+    useState("");
+
+  const [publishedOn, setPublishedOn] =
     useState("");
 
   const [formData, setFormData] = useState({
@@ -22,12 +27,28 @@ export default function EditMagazinePage() {
     edition: "",
     categoryId: "",
     featured: false,
-    status: "draft",
+    status: "DRAFT",
   });
 
   useEffect(() => {
-    if (id) fetchMagazine();
+    if (id) {
+      fetchMagazine();
+      fetchCategories();
+    }
   }, [id]);
+
+  /* ================= FETCH CATEGORIES ================= */
+  const fetchCategories = async () => {
+    try {
+      const data = await api("/categories");
+
+      if (data?.success) {
+        setCategories(data.data || []);
+      }
+    } catch (error) {
+      console.error("Fetch categories error:", error);
+    }
+  };
 
   /* ================= FETCH MAGAZINE ================= */
   const fetchMagazine = async () => {
@@ -46,14 +67,20 @@ export default function EditMagazinePage() {
           edition: mag.edition || "",
           categoryId: mag.categoryId?.toString() || "",
           featured: mag.featured || false,
-          status: mag.status
-            ? mag.status.toLowerCase()
-            : "draft",
+          status: mag.status || "DRAFT",
         });
 
         if (mag.scheduledPublishDate) {
           setScheduledPublishDate(
             new Date(mag.scheduledPublishDate)
+              .toISOString()
+              .slice(0, 16)
+          );
+        }
+
+        if (mag.publishDate) {
+          setPublishedOn(
+            new Date(mag.publishDate)
               .toISOString()
               .slice(0, 16)
           );
@@ -67,17 +94,21 @@ export default function EditMagazinePage() {
     }
   };
 
-  /* ================= HANDLE CHANGE ================= */
+  /* ================= HANDLE INPUT ================= */
   const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
+    const { name, value, type, checked } =
+      e.target;
 
     setFormData((prev) => ({
       ...prev,
-      [name]: type === "checkbox" ? checked : value,
+      [name]:
+        type === "checkbox"
+          ? checked
+          : value,
     }));
   };
 
-  /* ================= UPDATE ================= */
+  /* ================= UPDATE MAGAZINE ================= */
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -86,46 +117,90 @@ export default function EditMagazinePage() {
 
       const updatedData = new FormData();
 
-      updatedData.append("title", formData.title);
-      updatedData.append("slug", formData.slug);
-      updatedData.append("description", formData.description);
-      updatedData.append("edition", formData.edition);
-      updatedData.append("categoryId", formData.categoryId);
+      updatedData.append(
+        "title",
+        formData.title
+      );
+      updatedData.append(
+        "slug",
+        formData.slug
+      );
+      updatedData.append(
+        "description",
+        formData.description
+      );
+      updatedData.append(
+        "edition",
+        formData.edition
+      );
+      updatedData.append(
+        "categoryId",
+        formData.categoryId
+      );
       updatedData.append(
         "featured",
         formData.featured.toString()
       );
-      updatedData.append("status", formData.status);
+      updatedData.append(
+        "status",
+        formData.status
+      );
 
+      /* Publish Date */
+      if (publishedOn) {
+        updatedData.append(
+          "publishedDate",
+          new Date(publishedOn).toISOString()
+        );
+      }
+
+      /* Scheduled Date */
       if (
-        formData.status === "scheduled" &&
+        formData.status === "SCHEDULED" &&
         scheduledPublishDate
       ) {
         updatedData.append(
           "scheduledPublishDate",
-          new Date(scheduledPublishDate).toISOString()
+          new Date(
+            scheduledPublishDate
+          ).toISOString()
         );
       }
 
       if (coverImage) {
-        updatedData.append("coverImage", coverImage);
+        updatedData.append(
+          "coverImage",
+          coverImage
+        );
       }
 
       if (pdfFile) {
-        updatedData.append("pdf", pdfFile);
+        updatedData.append(
+          "pdf",
+          pdfFile
+        );
       }
 
-      const data = await api(`/magazines/${id}`, {
-        method: "PUT",
-        body: updatedData,
-      });
+      const data = await api(
+        `/magazines/${id}`,
+        {
+          method: "PUT",
+          body: updatedData,
+        }
+      );
 
       if (!data?.success) {
-        alert(data?.message || "Update failed");
+        alert(
+          data?.message ||
+            "Update failed"
+        );
         return;
       }
 
-      alert("Magazine updated successfully ✔");
+      alert(
+        "Magazine updated successfully ✔"
+      );
+
       router.push("/admin/magazines");
     } catch (error) {
       console.error(error);
@@ -137,14 +212,22 @@ export default function EditMagazinePage() {
 
   /* ================= PREVIEW ================= */
   const handlePreview = () => {
-    window.open(`/preview/magazines/${id}`, "_blank");
+    window.open(
+      `/preview/magazines/${id}`,
+      "_blank"
+    );
   };
 
   return (
     <div>
-      <h1 className="admin-title">Edit Magazine</h1>
+      <h1 className="admin-title">
+        Edit Magazine
+      </h1>
 
-      <form onSubmit={handleSubmit} className="admin-form">
+      <form
+        onSubmit={handleSubmit}
+        className="admin-form"
+      >
         <label>Title</label>
         <input
           name="title"
@@ -177,11 +260,37 @@ export default function EditMagazinePage() {
           className="admin-input"
         />
 
-        <label>Category ID</label>
-        <input
+        {/* CATEGORY DROPDOWN */}
+        <label>Category</label>
+        <select
           name="categoryId"
           value={formData.categoryId}
           onChange={handleChange}
+          className="admin-select"
+        >
+          <option value="">
+            Select Category
+          </option>
+
+          {categories.map((cat) => (
+            <option
+              key={cat.id}
+              value={cat.id}
+            >
+              {cat.name}
+            </option>
+          ))}
+        </select>
+
+        <label>Published On</label>
+        <input
+          type="datetime-local"
+          value={publishedOn}
+          onChange={(e) =>
+            setPublishedOn(
+              e.target.value
+            )
+          }
           className="admin-input"
         />
 
@@ -190,7 +299,10 @@ export default function EditMagazinePage() {
           type="file"
           accept="image/*"
           onChange={(e) =>
-            setCoverImage(e.target.files?.[0] || null)
+            setCoverImage(
+              e.target.files?.[0] ||
+                null
+            )
           }
         />
 
@@ -199,7 +311,10 @@ export default function EditMagazinePage() {
           type="file"
           accept=".pdf"
           onChange={(e) =>
-            setPdfFile(e.target.files?.[0] || null)
+            setPdfFile(
+              e.target.files?.[0] ||
+                null
+            )
           }
         />
 
@@ -220,19 +335,32 @@ export default function EditMagazinePage() {
           onChange={handleChange}
           className="admin-select"
         >
-          <option value="draft">Draft</option>
-          <option value="scheduled">Scheduled</option>
-          <option value="published">Published</option>
+          <option value="DRAFT">
+            Draft
+          </option>
+          <option value="SCHEDULED">
+            Scheduled
+          </option>
+          <option value="PUBLISHED">
+            Published
+          </option>
         </select>
 
-        {formData.status === "scheduled" && (
+        {formData.status ===
+          "SCHEDULED" && (
           <>
-            <label>Schedule Date & Time</label>
+            <label>
+              Schedule Date & Time
+            </label>
             <input
               type="datetime-local"
-              value={scheduledPublishDate}
+              value={
+                scheduledPublishDate
+              }
               onChange={(e) =>
-                setScheduledPublishDate(e.target.value)
+                setScheduledPublishDate(
+                  e.target.value
+                )
               }
               className="admin-input"
               required
@@ -240,7 +368,8 @@ export default function EditMagazinePage() {
           </>
         )}
 
-        {formData.status === "scheduled" && (
+        {formData.status ===
+          "SCHEDULED" && (
           <button
             type="button"
             onClick={handlePreview}
@@ -255,7 +384,9 @@ export default function EditMagazinePage() {
           disabled={loading}
           className="admin-button"
         >
-          {loading ? "Updating..." : "Update Magazine"}
+          {loading
+            ? "Updating..."
+            : "Update Magazine"}
         </button>
       </form>
     </div>

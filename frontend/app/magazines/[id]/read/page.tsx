@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import dynamic from "next/dynamic";
 
@@ -9,24 +9,29 @@ const FlipBookViewer = dynamic(
   { ssr: false }
 );
 
-/* ================= TYPES ================= */
 interface Magazine {
-  id?: number;
-  _id?: string;
+  id: number;
   title: string;
-  description: string;
-  edition: string;
+  description?: string;
+  edition?: string;
   pdfUrl?: string;
+  publishDate?: string;
+  category?: {
+    id: number;
+    name: string;
+  };
 }
 
 export default function ReadMagazinePage() {
   const params = useParams();
 
-  const id = Array.isArray(params?.id)
-    ? params.id[0]
-    : params?.id;
+  const id =
+    typeof params?.id === "string"
+      ? params.id
+      : Array.isArray(params?.id)
+      ? params.id[0]
+      : "";
 
-  /* ================= STATE ================= */
   const [magazine, setMagazine] =
     useState<Magazine | null>(null);
 
@@ -36,25 +41,10 @@ export default function ReadMagazinePage() {
   const [error, setError] =
     useState("");
 
-  const [selectedRating, setSelectedRating] =
-    useState(0);
-
-  const [averageRating, setAverageRating] =
-    useState(0);
-
-  const [totalRatings, setTotalRatings] =
-    useState(0);
-
-  const fetchedRef = useRef(false);
-
-  /* ================= INIT ================= */
   useEffect(() => {
-    if (!id || fetchedRef.current) return;
-
-    fetchedRef.current = true;
+    if (!id) return;
 
     fetchMagazine();
-    fetchRatings();
   }, [id]);
 
   /* ================= FETCH MAGAZINE ================= */
@@ -67,108 +57,54 @@ export default function ReadMagazinePage() {
         `http://localhost:5000/api/magazines/${id}`
       );
 
-      if (!res.ok) {
-        throw new Error(
-          `HTTP Error ${res.status}`
-        );
-      }
-
       const data = await res.json();
 
-      if (data?.success && data?.data) {
+      if (data.success && data.data) {
         setMagazine(data.data);
       } else {
         setError("Magazine not found");
       }
-    } catch (err: any) {
-      console.error("Magazine Error:", err);
+    } catch (error) {
+      console.error(
+        "Fetch magazine error:",
+        error
+      );
+
       setError(
-        err.message || "Failed to load magazine"
+        "Failed to load magazine"
       );
     } finally {
       setLoading(false);
     }
   };
 
-  /* ================= FETCH RATINGS ================= */
-  const fetchRatings = async () => {
-    try {
-      const res = await fetch(
-        `http://localhost:5000/api/ratings/${id}`
-      );
-
-      const data = await res.json();
-
-      console.log("Ratings API:", data);
-
-      if (data?.success) {
-        setAverageRating(
-          data.averageRating || 0
-        );
-        setTotalRatings(
-          data.totalRatings || 0
-        );
-      }
-    } catch (error) {
-      console.error("Rating fetch error:", error);
-    }
-  };
-
-  /* ================= SUBMIT RATING ================= */
-  const submitRating = async (
-    rating: number
-  ) => {
-    try {
-      const magazineId =
-        magazine?.id || magazine?._id;
-
-      if (!magazineId) return;
-
-      const res = await fetch(
-        `http://localhost:5000/api/ratings/${id}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type":
-              "application/json",
-          },
-          body: JSON.stringify({
-            rating,
-          }),
-        }
-      );
-
-      const data = await res.json();
-
-      if (data?.success) {
-        setSelectedRating(rating);
-        fetchRatings(); // refresh analytics
-      }
-    } catch (error) {
-      console.error("Submit rating error:", error);
-    }
-  };
-
-  /* ================= PDF HELPER ================= */
-  const getPdfUrl = (pdfUrl?: string) => {
-    if (!pdfUrl) return "";
-
-    if (pdfUrl.startsWith("http")) {
-      return pdfUrl;
+  /* ================= PDF URL ================= */
+  const getPdfUrl = (pdf?: string) => {
+    if (!pdf || pdf.trim() === "") {
+      return "";
     }
 
-    if (pdfUrl.startsWith("/uploads")) {
-      return `http://localhost:5000${pdfUrl}`;
+    if (pdf.startsWith("http")) {
+      return pdf;
     }
 
-    return `http://localhost:5000/uploads/magazines/${pdfUrl}`;
+    return `http://localhost:5000${pdf}`;
   };
 
   /* ================= LOADING ================= */
   if (loading) {
     return (
-      <div style={{ padding: "100px", textAlign: "center" }}>
-        Loading magazine reader...
+      <div
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: "20px",
+          fontWeight: "600",
+        }}
+      >
+        Loading Magazine...
       </div>
     );
   }
@@ -176,9 +112,17 @@ export default function ReadMagazinePage() {
   /* ================= ERROR ================= */
   if (error) {
     return (
-      <div style={{ padding: "100px", textAlign: "center" }}>
-        <h2>Error</h2>
-        <p>{error}</p>
+      <div
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexDirection: "column",
+          gap: "12px",
+        }}
+      >
+        <h2>{error}</h2>
       </div>
     );
   }
@@ -186,8 +130,15 @@ export default function ReadMagazinePage() {
   /* ================= NOT FOUND ================= */
   if (!magazine) {
     return (
-      <div style={{ padding: "100px", textAlign: "center" }}>
-        <h2>Magazine not found</h2>
+      <div
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        Magazine not found
       </div>
     );
   }
@@ -195,76 +146,119 @@ export default function ReadMagazinePage() {
   return (
     <div
       style={{
-        maxWidth: "1500px",
-        margin: "0 auto",
+        background: "#f8fafc",
+        minHeight: "100vh",
         padding: "40px 20px",
       }}
     >
-      {/* ================= HEADER ================= */}
-      <section style={{ textAlign: "center", marginBottom: "50px" }}>
-        <h1 style={{ fontSize: "44px", fontWeight: "800" }}>
+      {/* HEADER */}
+      <div
+        style={{
+          textAlign: "center",
+          marginBottom: "30px",
+          maxWidth: "900px",
+          marginInline: "auto",
+        }}
+      >
+        {/* CATEGORY */}
+        {magazine.category?.name && (
+          <p
+            style={{
+              fontSize: "13px",
+              fontWeight: "700",
+              color: "#2563eb",
+              textTransform: "uppercase",
+              marginBottom: "10px",
+            }}
+          >
+            {magazine.category.name}
+          </p>
+        )}
+
+        {/* TITLE */}
+        <h1
+          style={{
+            fontSize: "40px",
+            fontWeight: "800",
+            marginBottom: "14px",
+          }}
+        >
           {magazine.title}
         </h1>
 
-        <p style={{ color: "#666" }}>
-          {magazine.description}
-        </p>
-      </section>
+        {/* DESCRIPTION */}
+        {magazine.description && (
+          <p
+            style={{
+              color: "#64748b",
+              lineHeight: "1.8",
+              fontSize: "16px",
+              marginBottom: "14px",
+            }}
+          >
+            {magazine.description}
+          </p>
+        )}
 
-      {/* ================= RATING ================= */}
-      <section style={{ textAlign: "center", marginBottom: "40px" }}>
-        <h3 style={{ marginBottom: "10px" }}>
-          Rate this Magazine
-        </h3>
+        {/* EDITION */}
+        {magazine.edition && (
+          <p
+            style={{
+              fontWeight: "600",
+              color: "#2563eb",
+              marginBottom: "10px",
+            }}
+          >
+            Edition: {magazine.edition}
+          </p>
+        )}
 
-        <div style={{ fontSize: "40px" }}>
-          {[1, 2, 3, 4, 5].map((star) => (
-            <span
-              key={star}
-              onClick={() => submitRating(star)}
-              style={{
-                cursor: "pointer",
-                color:
-                  selectedRating >= star
-                    ? "#facc15"
-                    : "#d1d5db",
-                marginRight: "5px",
-              }}
-            >
-              ★
-            </span>
-          ))}
-        </div>
+        {/* PUBLISH DATE */}
+        {magazine.publishDate && (
+          <p
+            style={{
+              fontSize: "13px",
+              color: "#94a3b8",
+            }}
+          >
+            Published on{" "}
+            {new Date(
+              magazine.publishDate
+            ).toDateString()}
+          </p>
+        )}
+      </div>
 
-        <p style={{ marginTop: "10px", color: "#555" }}>
-          Average Rating: {averageRating} / 5 (
-          {totalRatings} ratings)
-        </p>
-      </section>
-
-      {/* ================= PDF VIEWER ================= */}
+      {/* PDF VIEWER */}
       {magazine.pdfUrl ? (
-        <div
-          style={{
-            background: "#fff",
-            borderRadius: "20px",
-            padding: "25px",
-          }}
-        >
-          <FlipBookViewer
-            pdfUrl={getPdfUrl(magazine.pdfUrl)}
-            title={magazine.title}
-            description={magazine.description}
-          />
-        </div>
+        <FlipBookViewer
+          pdfUrl={getPdfUrl(
+            magazine.pdfUrl
+          )}
+          title={magazine.title}
+        />
       ) : (
         <div
           style={{
             textAlign: "center",
             padding: "60px",
+            background: "#fff",
+            borderRadius: "16px",
+            border:
+              "1px solid #e2e8f0",
+            maxWidth: "800px",
+            margin: "0 auto",
           }}
         >
-          No PDF Available
+          <h3>No PDF uploaded</h3>
+          <p
+            style={{
+              color: "#64748b",
+              marginTop: "10px",
+            }}
+          >
+            This magazine currently has no readable PDF.
+          </p>
         </div>
       )}
     </div>

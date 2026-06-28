@@ -31,26 +31,12 @@ const magazineUploadFields = uploadMagazine.fields([
 // Get all magazines
 router.get("/", getMagazines);
 
-// Get scheduled magazines
-router.get(
-  "/scheduled/list",
-  protect,
-  getScheduledMagazines
-);
-
-// Preview scheduled magazine
-router.get(
-  "/preview/:id",
-  protect,
-  getPreviewMagazine
-);
-
 // Get single magazine
 router.get("/:id", getMagazineById);
 
-/* ================= PROTECTED ROUTES ================= */
+/* ================= ADMIN / PROTECTED ROUTES ================= */
 
-// Create magazine
+// Create new magazine
 router.post(
   "/",
   protect,
@@ -71,6 +57,20 @@ router.delete(
   "/:id",
   protect,
   deleteMagazine
+);
+
+// Get all scheduled magazines
+router.get(
+  "/scheduled/list",
+  protect,
+  getScheduledMagazines
+);
+
+// Preview scheduled magazine
+router.get(
+  "/preview/:id",
+  protect,
+  getPreviewMagazine
 );
 
 module.exports = router;

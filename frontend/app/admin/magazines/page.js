@@ -18,7 +18,7 @@ export default function MagazinesPage() {
     fetchMagazines();
   }, []);
 
-  /* ================= FETCH MAGAZINES ================= */
+  /* FETCH MAGAZINES */
   const fetchMagazines = async () => {
     try {
       setLoading(true);
@@ -34,7 +34,7 @@ export default function MagazinesPage() {
     }
   };
 
-  /* ================= DELETE MAGAZINE ================= */
+  /* DELETE MAGAZINE */
   const handleDelete = async (id) => {
     const confirmDelete = window.confirm(
       "Are you sure you want to delete this magazine?"
@@ -50,18 +50,28 @@ export default function MagazinesPage() {
       });
 
       if (!data?.success) {
-        alert(data?.message || "Failed to delete magazine");
+        alert(
+          data?.message ||
+            "Failed to delete magazine"
+        );
         return;
       }
 
       setMagazines((prev) =>
-        prev.filter((mag) => (mag._id || mag.id) !== id)
+        prev.filter((mag) => mag.id !== id)
       );
 
-      alert("Magazine deleted successfully ✔");
+      alert(
+        "Magazine deleted successfully ✔"
+      );
     } catch (error) {
-      console.error("Delete magazine error:", error);
-      alert("Something went wrong while deleting");
+      console.error(
+        "Delete magazine error:",
+        error
+      );
+      alert(
+        "Something went wrong while deleting"
+      );
     } finally {
       setDeletingId(null);
     }
@@ -73,7 +83,8 @@ export default function MagazinesPage() {
       <div
         style={{
           display: "flex",
-          justifyContent: "space-between",
+          justifyContent:
+            "space-between",
           alignItems: "center",
           marginBottom: "30px",
         }}
@@ -85,14 +96,17 @@ export default function MagazinesPage() {
               fontWeight: 700,
               fontSize: "13px",
               letterSpacing: "2px",
-              textTransform: "uppercase",
+              textTransform:
+                "uppercase",
               marginBottom: "8px",
             }}
           >
             Magazine Control
           </p>
 
-          <h1 className="admin-title">Magazine Management</h1>
+          <h1 className="admin-title">
+            Magazine Management
+          </h1>
         </div>
 
         <Link href="/admin/magazines/create">
@@ -107,10 +121,14 @@ export default function MagazinesPage() {
         className="admin-card"
         style={{ marginBottom: "30px" }}
       >
-        <h2>Published & Scheduled Magazines</h2>
+        <h2>
+          Published & Scheduled Magazines
+        </h2>
         <p>
-          Manage uploaded magazines, preview scheduled editions,
-          edit content, and remove outdated publications.
+          Manage uploaded magazines,
+          preview scheduled editions,
+          edit content, and remove
+          outdated publications.
         </p>
       </div>
 
@@ -122,7 +140,10 @@ export default function MagazinesPage() {
       ) : magazines.length === 0 ? (
         <div className="empty-state">
           <h2>No Magazines Found</h2>
-          <p>Uploaded magazines will appear here.</p>
+          <p>
+            Uploaded magazines will
+            appear here.
+          </p>
         </div>
       ) : (
         <div
@@ -134,12 +155,13 @@ export default function MagazinesPage() {
           }}
         >
           {magazines.map((mag) => {
-            const magId = mag._id || mag.id;
-            const status = String(mag.status || "").toLowerCase();
+            const status = String(
+              mag.status || ""
+            ).toLowerCase();
 
             return (
               <div
-                key={magId}
+                key={mag.id}
                 className="admin-card"
                 style={{
                   padding: "0",
@@ -155,8 +177,12 @@ export default function MagazinesPage() {
                   }}
                 >
                   <img
-                    src={getImageUrl(mag.coverImage)}
-                    alt={safeText(mag.title)}
+                    src={getImageUrl(
+                      mag.coverImage
+                    )}
+                    alt={safeText(
+                      mag.title
+                    )}
                     style={{
                       width: "100%",
                       height: "100%",
@@ -166,55 +192,89 @@ export default function MagazinesPage() {
                 </div>
 
                 {/* CONTENT */}
-                <div style={{ padding: "22px" }}>
+                <div
+                  style={{
+                    padding: "22px",
+                  }}
+                >
                   {/* STATUS */}
                   <span
                     style={{
                       fontSize: "12px",
                       fontWeight: "700",
                       color:
-                        status === "scheduled"
+                        status ===
+                        "scheduled"
                           ? "#f59e0b"
-                          : status === "published"
+                          : status ===
+                            "published"
                           ? "#16a34a"
                           : "#64748b",
-                      textTransform: "uppercase",
+                      textTransform:
+                        "uppercase",
                     }}
                   >
-                    {safeText(mag.status)}
+                    {safeText(
+                      mag.status
+                    )}
                   </span>
+
+                  {/* CATEGORY */}
+                  <p
+                    style={{
+                      marginTop: "8px",
+                      color: "#2563eb",
+                      fontWeight: "600",
+                    }}
+                  >
+                    Category:{" "}
+                    {mag.category
+                      ?.name ||
+                      "Uncategorized"}
+                  </p>
 
                   {/* TITLE */}
                   <h3
                     style={{
                       marginTop: "10px",
-                      marginBottom: "10px",
+                      marginBottom:
+                        "10px",
                       fontSize: "22px",
                       lineHeight: "1.4",
                     }}
                   >
-                    {safeText(mag.title)}
+                    {safeText(
+                      mag.title
+                    )}
                   </h3>
 
                   {/* EDITION */}
                   <p
                     style={{
                       color: "#64748b",
-                      marginBottom: "20px",
+                      marginBottom:
+                        "20px",
                     }}
                   >
-                    {safeText(mag.edition)}
+                    {safeText(
+                      mag.edition
+                    )}
                   </p>
 
                   {/* SCHEDULE DATE */}
-                  {status === "scheduled" &&
+                  {status ===
+                    "scheduled" &&
                     mag.scheduledPublishDate && (
                       <p
                         style={{
-                          marginBottom: "15px",
-                          fontSize: "13px",
-                          color: "#f59e0b",
-                          fontWeight: "600",
+                          marginBottom:
+                            "15px",
+                          fontSize:
+                            "13px",
+                          color:
+                            "#f59e0b",
+                          fontWeight:
+                            "600",
                         }}
                       >
                         Scheduled for:{" "}
@@ -227,38 +287,55 @@ export default function MagazinesPage() {
                   {/* ACTION BUTTONS */}
                   <div
                     style={{
-                      display: "grid",
-                      gridTemplateColumns: "1fr 1fr 1fr",
+                      display:
+                        "grid",
+                      gridTemplateColumns:
+                        "1fr 1fr 1fr",
                       gap: "10px",
                     }}
                   >
-                    {/* PREVIEW BUTTON */}
-                    {status === "scheduled" ? (
+                    {/* VIEW / PREVIEW */}
+                    {status ===
+                    "scheduled" ? (
                       <Link
-                        href={`/admin/preview/magazines/${magId}`}
+                        href={`/admin/preview/magazines/${mag.id}`}
                         style={{
-                          textAlign: "center",
-                          padding: "12px",
-                          background: "#f59e0b",
-                          color: "#fff",
-                          borderRadius: "10px",
-                          textDecoration: "none",
-                          fontWeight: "600",
+                          textAlign:
+                            "center",
+                          padding:
+                            "12px",
+                          background:
+                            "#f59e0b",
+                          color:
+                            "#fff",
+                          borderRadius:
+                            "10px",
+                          textDecoration:
+                            "none",
+                          fontWeight:
+                            "600",
                         }}
                       >
                         Preview
                       </Link>
                     ) : (
                       <Link
-                        href={`/admin/magazines/edit/${magId}`}
+                        href={`/admin/magazines/edit/${mag.id}`}
                         style={{
-                          textAlign: "center",
-                          padding: "12px",
-                          background: "#2563eb",
-                          color: "#fff",
-                          borderRadius: "10px",
-                          textDecoration: "none",
-                          fontWeight: "600",
+                          textAlign:
+                            "center",
+                          padding:
+                            "12px",
+                          background:
+                            "#2563eb",
+                          color:
+                            "#fff",
+                          borderRadius:
+                            "10px",
+                          textDecoration:
+                            "none",
+                          fontWeight:
+                            "600",
                         }}
                       >
                         View
@@ -267,15 +344,21 @@ export default function MagazinesPage() {
 
                     {/* EDIT */}
                     <Link
-                      href={`/admin/magazines/edit/${magId}`}
+                      href={`/admin/magazines/edit/${mag.id}`}
                       style={{
-                        textAlign: "center",
-                        padding: "12px",
-                        background: "#16a34a",
+                        textAlign:
+                          "center",
+                        padding:
+                          "12px",
+                        background:
+                          "#16a34a",
                         color: "#fff",
-                        borderRadius: "10px",
-                        textDecoration: "none",
-                        fontWeight: "600",
+                        borderRadius:
+                          "10px",
+                        textDecoration:
+                          "none",
+                        fontWeight:
+                          "600",
                       }}
                     >
                       Edit
@@ -283,22 +366,36 @@ export default function MagazinesPage() {
 
                     {/* DELETE */}
                     <button
-                      onClick={() => handleDelete(magId)}
-                      disabled={deletingId === magId}
+                      onClick={() =>
+                        handleDelete(
+                          mag.id
+                        )
+                      }
+                      disabled={
+                        deletingId ===
+                        mag.id
+                      }
                       style={{
-                        padding: "12px",
+                        padding:
+                          "12px",
                         background:
-                          deletingId === magId
+                          deletingId ===
+                          mag.id
                             ? "#fca5a5"
                             : "#dc2626",
-                        color: "#fff",
+                        color:
+                          "#fff",
                         border: "none",
-                        borderRadius: "10px",
-                        cursor: "pointer",
-                        fontWeight: "600",
+                        borderRadius:
+                          "10px",
+                        cursor:
+                          "pointer",
+                        fontWeight:
+                          "600",
                       }}
                     >
-                      {deletingId === magId
+                      {deletingId ===
+                      mag.id
                         ? "Deleting..."
                         : "Delete"}
                     </button>

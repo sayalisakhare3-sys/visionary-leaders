@@ -55,8 +55,13 @@ export default function Categories({
   };
 
   const handleClick = (category: string) => {
-    setSelected(category);
-    onSelectCategory?.(category);
+    const normalizedCategory = category.trim();
+
+    setSelected(normalizedCategory);
+
+    if (onSelectCategory) {
+      onSelectCategory(normalizedCategory);
+    }
   };
 
   return (
@@ -134,9 +139,8 @@ export default function Categories({
             margin: "0 auto",
           }}
         >
-          {/* ALL CATEGORY */}
+          {/* ALL */}
           <div
-            className="category-card"
             onClick={() => handleClick("All")}
             style={{
               background:
@@ -151,14 +155,6 @@ export default function Categories({
               borderRadius: "18px",
               textAlign: "center",
               cursor: "pointer",
-              border:
-                selected === "All"
-                  ? "none"
-                  : "1px solid var(--border)",
-              boxShadow:
-                selected === "All"
-                  ? "0 15px 35px rgba(37,99,235,0.35)"
-                  : "var(--shadow-sm)",
               transition: "0.3s ease",
             }}
           >
@@ -174,17 +170,16 @@ export default function Categories({
             <h3
               style={{
                 fontSize: "20px",
-                fontWeight: 700,
+                fontWeight: "700",
               }}
             >
               All
             </h3>
           </div>
 
-          {/* DYNAMIC CATEGORIES */}
+          {/* DYNAMIC */}
           {categories.map((category, index) => (
             <div
-              className="category-card"
               key={
                 category._id ||
                 category.id ||
@@ -206,14 +201,6 @@ export default function Categories({
                 borderRadius: "18px",
                 textAlign: "center",
                 cursor: "pointer",
-                border:
-                  selected === category.name
-                    ? "none"
-                    : "1px solid var(--border)",
-                boxShadow:
-                  selected === category.name
-                    ? "0 15px 35px rgba(37,99,235,0.35)"
-                    : "var(--shadow-sm)",
                 transition: "0.3s ease",
               }}
             >
@@ -223,15 +210,13 @@ export default function Categories({
                   marginBottom: "12px",
                 }}
               >
-                {index % 2 === 0
-                  ? "📘"
-                  : "🚀"}
+                {index % 2 === 0 ? "📘" : "🚀"}
               </div>
 
               <h3
                 style={{
                   fontSize: "20px",
-                  fontWeight: 700,
+                  fontWeight: "700",
                 }}
               >
                 {category.name}

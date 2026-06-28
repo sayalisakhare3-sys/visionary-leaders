@@ -4,9 +4,14 @@ import { useEffect, useState } from "react";
 
 export default function CategoriesPage() {
   const [categories, setCategories] = useState([]);
+  const [filteredCategories, setFilteredCategories] =
+    useState([]);
+
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+
+  const [search, setSearch] = useState("");
 
   const [formData, setFormData] = useState({
     name: "",
@@ -18,7 +23,29 @@ export default function CategoriesPage() {
     fetchCategories();
   }, []);
 
-  // FETCH CATEGORIES
+  useEffect(() => {
+    if (!search.trim()) {
+      setFilteredCategories(categories);
+    } else {
+      const filtered = categories.filter((cat) =>
+        cat.name
+          .toLowerCase()
+          .includes(search.toLowerCase())
+      );
+
+      setFilteredCategories(filtered);
+    }
+  }, [search, categories]);
+
+  /* ================= AUTO SLUG ================= */
+  const generateSlug = (text) =>
+    text
+      .toLowerCase()
+      .trim()
+      .replace(/\s+/g, "-")
+      .replace(/[^a-z0-9-]/g, "");
+
+  /* ================= FETCH ================= */
   const fetchCategories = async () => {
     try {
       setLoading(true);
@@ -29,7 +56,12 @@ export default function CategoriesPage() {
 
       const data = await response.json();
 
-      setCategories(Array.isArray(data?.data) ? data.data : []);
+      const categoryData = Array.isArray(data?.data)
+        ? data.data
+        : [];
+
+      setCategories(categoryData);
+      setFilteredCategories(categoryData);
     } catch (error) {
       console.error("Fetch categories error:", error);
       setCategories([]);
@@ -38,20 +70,41 @@ export default function CategoriesPage() {
     }
   };
 
-  // HANDLE INPUT
+  /* ================= INPUT ================= */
   const handleChange = (e) => {
-    setFormData((prev) => ({
-      ...prev,
-      [e.target.name]: e.target.value,
-    }));
+    const { name, value } = e.target;
+
+    if (name === "name") {
+      setFormData((prev) => ({
+        ...prev,
+        name: value,
+        slug: generateSlug(value),
+      }));
+    } else {
+      setFormData((prev) => ({
+        ...prev,
+        [name]: value,
+      }));
+    }
   };
 
-  // CREATE CATEGORY
+  /* ================= CREATE ================= */
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     try {
       setSubmitting(true);
+
+      const exists = categories.some(
+        (cat) =>
+          cat.name.toLowerCase() ===
+          formData.name.toLowerCase()
+      );
+
+      if (exists) {
+        alert("Category already exists");
+        return;
+      }
 
       const token = localStorage.getItem("token");
 
@@ -70,7 +123,9 @@ export default function CategoriesPage() {
       const result = await response.json();
 
       if (!response.ok) {
-        alert(result?.message || "Failed to create category");
+        alert(
+          result?.message || "Failed to create category"
+        );
         return;
       }
 
@@ -90,10 +145,10 @@ export default function CategoriesPage() {
     }
   };
 
-  // DELETE CATEGORY
+  /* ================= DELETE ================= */
   const handleDelete = async (id) => {
     const confirmDelete = confirm(
-      "Are you sure you want to delete this category?"
+      "Delete this category?"
     );
 
     if (!confirmDelete) return;
@@ -116,13 +171,14 @@ export default function CategoriesPage() {
       const result = await response.json();
 
       if (!response.ok) {
-        alert(result?.message || "Failed to delete category");
+        alert(
+          result?.message || "Failed to delete category"
+        );
         return;
       }
 
       alert("Category deleted successfully ✔");
 
-      // 🔥 FIXED: Prisma uses "id", not "_id"
       setCategories((prev) =>
         prev.filter((cat) => cat.id !== id)
       );
@@ -135,8 +191,10 @@ export default function CategoriesPage() {
 
   return (
     <div>
-      {/* PAGE TITLE */}
-      <h1 className="admin-title">Category Management</h1>
+      {/* HEADER */}
+      <h1 className="admin-title">
+        Category Management
+      </h1>
 
       {/* CREATE FORM */}
       <div className="admin-card">
@@ -144,7 +202,10 @@ export default function CategoriesPage() {
           Create Category
         </h2>
 
-        <form onSubmit={handleSubmit} className="admin-form">
+        <form
+          onSubmit={handleSubmit}
+          className="admin-form"
+        >
           <input
             type="text"
             name="name"
@@ -158,10 +219,9 @@ export default function CategoriesPage() {
           <input
             type="text"
             name="slug"
-            placeholder="category-slug"
+            placeholder="Auto Generated Slug"
             value={formData.slug}
-            onChange={handleChange}
-            required
+            readOnly
             className="admin-input"
           />
 
@@ -178,27 +238,51 @@ export default function CategoriesPage() {
             disabled={submitting}
             className="admin-button"
           >
-            {submitting ? "Creating..." : "Create Category"}
+            {submitting
+              ? "Creating..."
+              : "Create Category"}
           </button>
         </form>
       </div>
 
       {/* CATEGORY LIST */}
       <div style={{ marginTop: "35px" }}>
-        <h2 style={{ marginBottom: "20px" }}>Categories</h2>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            marginBottom: "20px",
+            alignItems: "center",
+          }}
+        >
+          <h2>
+            Categories ({filteredCategories.length})
+          </h2>
+
+          <input
+            type="text"
+            placeholder="Search category..."
+            value={search}
+            onChange={(e) =>
+              setSearch(e.target.value)
+            }
+            className="admin-input"
+            style={{ maxWidth: "280px" }}
+          />
+        </div>
 
         {loading ? (
           <div className="admin-card">
             <p>Loading categories...</p>
           </div>
-        ) : categories.length === 0 ? (
+        ) : filteredCategories.length === 0 ? (
           <div className="empty-state">
-            <h2>No Categories Yet</h2>
-            <p>Categories will appear here once created.</p>
+            <h2>No Categories Found</h2>
+            <p>Create categories to get started.</p>
           </div>
         ) : (
           <div style={{ display: "grid", gap: "20px" }}>
-            {categories.map((category) => (
+            {filteredCategories.map((category) => (
               <div
                 key={category.id}
                 className="admin-card"
@@ -209,29 +293,46 @@ export default function CategoriesPage() {
                   gap: "20px",
                 }}
               >
-                {/* LEFT */}
                 <div>
-                  <h3 style={{ fontSize: "22px", marginBottom: "8px" }}>
+                  <h3
+                    style={{
+                      fontSize: "22px",
+                      marginBottom: "8px",
+                    }}
+                  >
                     {category.name}
                   </h3>
 
-                  <p style={{ color: "#64748b", marginBottom: "8px" }}>
-                    {category.description || "No description"}
+                  <p
+                    style={{
+                      color: "#64748b",
+                      marginBottom: "8px",
+                    }}
+                  >
+                    {category.description ||
+                      "No description"}
                   </p>
 
-                  <small style={{ color: "#94a3b8" }}>
+                  <small
+                    style={{ color: "#94a3b8" }}
+                  >
                     slug: {category.slug}
                   </small>
                 </div>
 
-                {/* DELETE BUTTON */}
                 <button
-                  onClick={() => handleDelete(category.id)}
-                  disabled={deletingId === category.id}
+                  onClick={() =>
+                    handleDelete(category.id)
+                  }
+                  disabled={
+                    deletingId === category.id
+                  }
                   style={{
                     padding: "10px 14px",
                     background:
-                      deletingId === category.id ? "#fca5a5" : "#ef4444",
+                      deletingId === category.id
+                        ? "#fca5a5"
+                        : "#ef4444",
                     color: "#fff",
                     border: "none",
                     borderRadius: "8px",
@@ -239,7 +340,9 @@ export default function CategoriesPage() {
                     fontWeight: "600",
                   }}
                 >
-                  {deletingId === category.id ? "Deleting..." : "Delete"}
+                  {deletingId === category.id
+                    ? "Deleting..."
+                    : "Delete"}
                 </button>
               </div>
             ))}

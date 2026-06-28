@@ -18,6 +18,9 @@ const aiRoutes = require("./routes/aiRoutes");
 const ratingRoutes = require("./routes/ratingRoutes");
 const ratingAnalyticsRoutes = require("./routes/ratingAnalyticsRoutes");
 
+/* 🔥 TRANSLATION ROUTE ADDED */
+const translateRoutes = require("./routes/translateRoutes");
+
 const app = express();
 
 /* ================= START SCHEDULER ================= */
@@ -53,39 +56,29 @@ app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 
 /* ================= STATIC FILES ================= */
-/* Main uploads folder */
 app.use(
   "/uploads",
   express.static(path.join(__dirname, "uploads"))
 );
 
-/* Specific folders */
 app.use(
   "/uploads/articles",
-  express.static(
-    path.join(__dirname, "uploads/articles")
-  )
+  express.static(path.join(__dirname, "uploads/articles"))
 );
 
 app.use(
   "/uploads/magazines",
-  express.static(
-    path.join(__dirname, "uploads/magazines")
-  )
+  express.static(path.join(__dirname, "uploads/magazines"))
 );
 
 app.use(
   "/uploads/blogs",
-  express.static(
-    path.join(__dirname, "uploads/blogs")
-  )
+  express.static(path.join(__dirname, "uploads/blogs"))
 );
 
 app.use(
   "/uploads/news",
-  express.static(
-    path.join(__dirname, "uploads/news")
-  )
+  express.static(path.join(__dirname, "uploads/news"))
 );
 
 /* ================= HEALTH CHECK ================= */
@@ -104,10 +97,15 @@ app.use("/api/magazines", magazineRoutes);
 app.use("/api/subscribers", subscriberRoutes);
 app.use("/api/blogs", blogRoutes);
 app.use("/api/news", newsRoutes);
+
 app.use("/api/ratings", ratingRoutes);
 app.use("/api/rating-analytics", ratingAnalyticsRoutes);
-/* AI ROUTES */
+
+/* 🔥 AI ROUTES */
 app.use("/api/ai", aiRoutes);
+
+/* 🔥 TRANSLATION ROUTE */
+app.use("/api/translate", translateRoutes);
 
 /* ================= 404 HANDLER ================= */
 app.use((req, res) => {
@@ -123,8 +121,7 @@ app.use((err, req, res, next) => {
 
   res.status(err.status || 500).json({
     success: false,
-    message:
-      err.message || "Internal Server Error",
+    message: err.message || "Internal Server Error",
   });
 });
 
@@ -132,16 +129,12 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 5000;
 
 const server = app.listen(PORT, () => {
-  console.log(
-    `✅ Server running on http://localhost:${PORT}`
-  );
+  console.log(`✅ Server running on http://localhost:${PORT}`);
 });
 
 /* ================= GRACEFUL SHUTDOWN ================= */
 process.on("SIGTERM", () => {
-  console.log(
-    "🛑 SIGTERM received. Closing server..."
-  );
+  console.log("🛑 SIGTERM received. Closing server...");
 
   server.close(() => {
     console.log("✅ Server closed");

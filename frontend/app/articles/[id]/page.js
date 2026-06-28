@@ -2,76 +2,173 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import { uiTranslations } from "@/utils/translations";
 
 export default function ArticleDetails() {
   const params = useParams();
-
   const id = Array.isArray(params?.id)
     ? params.id[0]
     : params?.id;
 
   const [article, setArticle] = useState(null);
+  const [translatedArticle, setTranslatedArticle] =
+    useState(null);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  /* AI Summary States */
   const [summaryLoading, setSummaryLoading] =
     useState(false);
+
   const [aiSummary, setAiSummary] = useState("");
 
+  const [selectedLanguage, setSelectedLanguage] =
+    useState("en");
+
+  const [translating, setTranslating] =
+    useState(false);
+
+  const t =
+    uiTranslations[selectedLanguage] ||
+    uiTranslations.en;
+
   useEffect(() => {
-    if (id) {
-      fetchArticle();
-    }
+    if (id) fetchArticle();
   }, [id]);
 
-  /* ================= FETCH ARTICLE ================= */
   const fetchArticle = async () => {
     try {
       setLoading(true);
-      setError("");
 
-      const response = await fetch(
+      const res = await fetch(
         `http://localhost:5000/api/articles/${id}`
       );
 
-      if (!response.ok) {
-        throw new Error("Failed to fetch article");
-      }
+      const data = await res.json();
 
-      const data = await response.json();
-
-      if (data?.success && data?.data) {
+      if (data.success) {
         setArticle(data.data);
 
-        /* Load saved AI summary if exists */
         if (data.data.aiSummary) {
           setAiSummary(data.data.aiSummary);
         }
-      } else {
-        setError("Article not found");
       }
     } catch (error) {
-      console.error("Article fetch error:", error);
       setError("Unable to load article");
     } finally {
       setLoading(false);
     }
   };
 
-  /* ================= AI SUMMARY ================= */
+  /* ================= SPLIT CONTENT ================= */
+  const splitContent = (text, size = 300) => {
+    const chunks = [];
+
+    for (let i = 0; i < text.length; i += size) {
+      chunks.push(
+        text.substring(i, i + size)
+      );
+    }
+
+    return chunks;
+  };
+
+  /* ================= TRANSLATE ARTICLE ================= */
+  const translateArticle = async () => {
+    if (!article) return;
+
+    try {
+      setTranslating(true);
+
+      const contentChunks = splitContent(
+        article.content || ""
+      );
+
+      let translatedContent = "";
+
+      for (const chunk of contentChunks) {
+        const res = await fetch(
+          "http://localhost:5000/api/translate",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type":
+                "application/json",
+            },
+            body: JSON.stringify({
+              content: chunk,
+              targetLang: selectedLanguage,
+            }),
+          }
+        );
+
+        const data = await res.json();
+
+        if (data.success) {
+          translatedContent +=
+            (data.translated.content || "") +
+            " ";
+        }
+      }
+
+      /* translate title + summary */
+      const metaRes = await fetch(
+        "http://localhost:5000/api/translate",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type":
+              "application/json",
+          },
+          body: JSON.stringify({
+            title: article.title || "",
+            description: article.summary || "",
+            targetLang: selectedLanguage,
+          }),
+        }
+      );
+
+      const metaData = await metaRes.json();
+
+      setTranslatedArticle({
+        ...article,
+        title:
+          metaData?.translated?.title ||
+          article.title,
+
+        summary:
+          metaData?.translated?.description ||
+          article.summary,
+
+        content:
+          translatedContent.trim() ||
+          article.content,
+      });
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setTranslating(false);
+    }
+  };
+
+  /* ================= RESET ================= */
+  const resetTranslation = () => {
+    setTranslatedArticle(null);
+    setSelectedLanguage("en");
+  };
+
+  /* ================= SUMMARY ================= */
   const handleSummarize = async () => {
     try {
-      if (!article?.content) return;
-
       setSummaryLoading(true);
 
-      const response = await fetch(
+      const res = await fetch(
         "http://localhost:5000/api/ai/summarize",
         {
           method: "POST",
           headers: {
-            "Content-Type": "application/json",
+            "Content-Type":
+              "application/json",
           },
           body: JSON.stringify({
             content: article.content,
@@ -81,47 +178,44 @@ export default function ArticleDetails() {
         }
       );
 
-      const data = await response.json();
+      const data = await res.json();
 
-      if (data?.success) {
+      if (data.success) {
         setAiSummary(data.summary);
-      } else {
-        alert("Failed to generate summary");
       }
     } catch (error) {
       console.error(error);
-      alert("Summary generation failed");
     } finally {
       setSummaryLoading(false);
     }
   };
 
-  /* ================= IMAGE HELPER ================= */
   const getImageUrl = (image) => {
     if (!image) return "/placeholder.jpg";
 
-    if (image.startsWith("http")) return image;
+    if (image.startsWith("http"))
+      return image;
 
     return `http://localhost:5000/uploads/articles/${image}`;
   };
 
-  /* ================= LOADING ================= */
+  const displayArticle =
+    translatedArticle || article;
+
   if (loading) {
     return (
       <div
         style={{
           padding: "80px",
           textAlign: "center",
-          fontSize: "18px",
         }}
       >
-        Loading article...
+        {t.loading}
       </div>
     );
   }
 
-  /* ================= ERROR ================= */
-  if (error || !article) {
+  if (error || !displayArticle) {
     return (
       <div
         style={{
@@ -129,79 +223,88 @@ export default function ArticleDetails() {
           textAlign: "center",
         }}
       >
-        <h2>{error || "Article not found"}</h2>
+        <h2>
+          {error || "Article not found"}
+        </h2>
       </div>
     );
   }
 
   return (
     <>
-      {/* HERO */}
+      {/* HEADER */}
       <section
         style={{
           padding: "80px 20px 40px",
           textAlign: "center",
-          maxWidth: "900px",
-          margin: "0 auto",
         }}
       >
-        <p
+        <div
           style={{
-            color: "var(--primary)",
-            fontWeight: "700",
-            textTransform: "uppercase",
-            letterSpacing: "1px",
-            marginBottom: "15px",
-          }}
-        >
-          Editorial Insights
-        </p>
-
-        <h1
-          style={{
-            fontSize: "48px",
-            fontWeight: "800",
-            lineHeight: "1.2",
+            display: "flex",
+            gap: "15px",
+            justifyContent: "center",
+            flexWrap: "wrap",
             marginBottom: "20px",
           }}
         >
-          {article.title}
-        </h1>
+          <select
+            value={selectedLanguage}
+            onChange={(e) =>
+              setSelectedLanguage(e.target.value)
+            }
+            style={{
+              padding: "10px",
+              borderRadius: "8px",
+            }}
+          >
+            <option value="en">English</option>
+            <option value="hi">Hindi</option>
+            <option value="mr">Marathi</option>
+            <option value="fr">French</option>
+            <option value="es">Spanish</option>
+            <option value="de">German</option>
+          </select>
 
-        <p
-          style={{
-            color: "var(--muted)",
-            fontSize: "17px",
-            maxWidth: "700px",
-            margin: "0 auto",
-            lineHeight: "1.8",
-          }}
-        >
-          {article.summary ||
-            "Explore expert analysis, industry insights, and leadership perspectives."}
-        </p>
+          <button
+            onClick={translateArticle}
+            style={buttonStyle}
+          >
+            {translating
+              ? "Translating..."
+              : t.translate}
+          </button>
+
+          <button
+            onClick={resetTranslation}
+            style={{
+              ...buttonStyle,
+              background: "#dc2626",
+            }}
+          >
+            {t.reset}
+          </button>
+        </div>
+
+        <p>{t.digitalReader}</p>
+
+        <h1>{displayArticle.title}</h1>
+
+        <p>{displayArticle.summary}</p>
       </section>
 
-      {/* FEATURE IMAGE */}
-      <div
+      {/* IMAGE */}
+      <img
+        src={getImageUrl(
+          displayArticle.featuredImage
+        )}
+        alt={displayArticle.title}
         style={{
-          maxWidth: "1100px",
-          margin: "0 auto",
-          padding: "20px",
+          width: "100%",
+          maxHeight: "550px",
+          objectFit: "cover",
         }}
-      >
-        <img
-          src={getImageUrl(article.featuredImage)}
-          alt={article.title || "Article image"}
-          style={{
-            width: "100%",
-            maxHeight: "550px",
-            objectFit: "cover",
-            borderRadius: "20px",
-            boxShadow: "var(--shadow-md)",
-          }}
-        />
-      </div>
+      />
 
       {/* CONTENT */}
       <section
@@ -211,69 +314,21 @@ export default function ArticleDetails() {
           padding: "0 20px",
         }}
       >
-        {/* AUTHOR */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "16px",
-            marginBottom: "40px",
-            paddingBottom: "25px",
-            borderBottom: "1px solid var(--border)",
-          }}
-        >
-          <div
-            style={{
-              width: "55px",
-              height: "55px",
-              borderRadius: "50%",
-              background:
-                "linear-gradient(135deg,#2563eb,#7c3aed)",
-            }}
-          />
-
-          <div>
-            <h4
-              style={{
-                fontSize: "18px",
-                fontWeight: "700",
-              }}
-            >
-              {article.author?.name || "Admin"}
-            </h4>
-
-            <p
-              style={{
-                fontSize: "14px",
-                color: "var(--muted)",
-              }}
-            >
-              Senior Editor
-            </p>
-          </div>
-        </div>
-
-        {/* AI SUMMARY BUTTON */}
+        {/* SUMMARY BUTTON */}
         <button
           onClick={handleSummarize}
-          disabled={summaryLoading}
           style={{
-            background: "#2563eb",
-            color: "#fff",
-            border: "none",
-            padding: "12px 20px",
-            borderRadius: "8px",
-            cursor: "pointer",
-            marginBottom: "25px",
-            fontWeight: "600",
+            ...buttonStyle,
+            background: "#f59e0b",
+            marginBottom: "20px",
           }}
         >
           {summaryLoading
-            ? "Generating Summary..."
-            : "✨ Article Summary"}
+            ? "Generating..."
+            : t.articleSummary}
         </button>
 
-        {/* AI SUMMARY BOX */}
+        {/* SUMMARY BOX */}
         {aiSummary && (
           <div
             style={{
@@ -284,37 +339,33 @@ export default function ArticleDetails() {
               border: "1px solid #e2e8f0",
             }}
           >
-            <h3
-              style={{
-                marginBottom: "10px",
-              }}
-            >
-              AI Summary
-            </h3>
-
-            <p
-              style={{
-                lineHeight: "1.8",
-                color: "#334155",
-              }}
-            >
-              {aiSummary}
-            </p>
+            <h3>{t.articleSummary}</h3>
+            <p>{aiSummary}</p>
           </div>
         )}
 
         {/* ARTICLE CONTENT */}
         <div
           style={{
-            fontSize: "19px",
-            lineHeight: "2",
-            color: "var(--text)",
             whiteSpace: "pre-wrap",
+            lineHeight: "1.9",
+            fontSize: "18px",
           }}
         >
-          {article.content || "No content available."}
+          {displayArticle.content}
         </div>
       </section>
     </>
   );
 }
+
+/* ================= BUTTON STYLE ================= */
+const buttonStyle = {
+  background: "#2563eb",
+  color: "#fff",
+  border: "none",
+  padding: "10px 18px",
+  borderRadius: "8px",
+  cursor: "pointer",
+  fontWeight: "600",
+};

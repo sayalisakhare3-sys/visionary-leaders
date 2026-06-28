@@ -2,6 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import { uiTranslations } from "@/utils/translations";
+
+type Language =
+  | "en"
+  | "hi"
+  | "mr"
+  | "fr"
+  | "es"
+  | "de";
 
 export default function BlogDetailsPage() {
   const params = useParams();
@@ -11,21 +20,35 @@ export default function BlogDetailsPage() {
     : params?.id;
 
   const [blog, setBlog] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [translatedBlog, setTranslatedBlog] =
+    useState<any>(null);
 
-  /* AI Summary States */
-  const [aiSummary, setAiSummary] = useState("");
+  const [loading, setLoading] =
+    useState(true);
+
+  const [error, setError] =
+    useState("");
+
+  const [aiSummary, setAiSummary] =
+    useState("");
+
   const [summaryLoading, setSummaryLoading] =
     useState(false);
 
+  const [selectedLanguage, setSelectedLanguage] =
+    useState<Language>("en");
+
+  const [translating, setTranslating] =
+    useState(false);
+
+  const t =
+    uiTranslations[selectedLanguage] ||
+    uiTranslations.en;
+
   useEffect(() => {
-    if (id) {
-      fetchBlog();
-    }
+    if (id) fetchBlog();
   }, [id]);
 
-  /* ================= FETCH BLOG ================= */
   const fetchBlog = async () => {
     try {
       setLoading(true);
@@ -35,26 +58,136 @@ export default function BlogDetailsPage() {
         `http://localhost:5000/api/blogs/${id}`
       );
 
-      if (!response.ok) {
-        throw new Error("Failed to fetch blog");
-      }
-
       const data = await response.json();
 
-      if (data?.success && data?.data) {
+      if (data?.success) {
         setBlog(data.data);
       } else {
         setError("Blog not found");
       }
     } catch (error) {
-      console.error("Blog fetch error:", error);
+      console.error(error);
       setError("Unable to load blog");
     } finally {
       setLoading(false);
     }
   };
 
-  /* ================= GENERATE AI SUMMARY ================= */
+  /* SPLIT CONTENT INTO CHUNKS */
+  const splitContent = (
+    text: string,
+    size = 1000
+  ) => {
+    const chunks = [];
+
+    for (
+      let i = 0;
+      i < text.length;
+      i += size
+    ) {
+      chunks.push(
+        text.substring(i, i + size)
+      );
+    }
+
+    return chunks;
+  };
+
+  /* TRANSLATE FULL BLOG */
+  const translateBlog = async () => {
+    if (!blog) return;
+
+    try {
+      setTranslating(true);
+
+      const contentChunks = splitContent(
+        blog.content || "",
+        1000
+      );
+
+      let translatedContent = "";
+
+      for (const chunk of contentChunks) {
+        const response = await fetch(
+          "http://localhost:5000/api/translate",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type":
+                "application/json",
+            },
+            body: JSON.stringify({
+              content: chunk,
+              targetLang:
+                selectedLanguage,
+            }),
+          }
+        );
+
+        const data =
+          await response.json();
+
+        if (data.success) {
+          translatedContent +=
+            (data?.translated
+              ?.content || "") + " ";
+        }
+      }
+
+      const metaResponse =
+        await fetch(
+          "http://localhost:5000/api/translate",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type":
+                "application/json",
+            },
+            body: JSON.stringify({
+              title: blog.title || "",
+              description:
+                blog.excerpt || "",
+              content: "",
+              targetLang:
+                selectedLanguage,
+            }),
+          }
+        );
+
+      const metaData =
+        await metaResponse.json();
+
+      setTranslatedBlog({
+        ...blog,
+        title:
+          metaData?.translated
+            ?.title || blog.title,
+
+        excerpt:
+          metaData?.translated
+            ?.description ||
+          blog.excerpt,
+
+        content:
+          translatedContent.trim() ||
+          blog.content,
+      });
+    } catch (error) {
+      console.error(
+        "Translation error:",
+        error
+      );
+    } finally {
+      setTranslating(false);
+    }
+  };
+
+  const resetTranslation = () => {
+    setTranslatedBlog(null);
+    setSelectedLanguage("en");
+  };
+
+  /* BLOG SUMMARY */
   const generateSummary = async () => {
     try {
       setSummaryLoading(true);
@@ -64,7 +197,8 @@ export default function BlogDetailsPage() {
         {
           method: "POST",
           headers: {
-            "Content-Type": "application/json",
+            "Content-Type":
+              "application/json",
           },
           body: JSON.stringify({
             content: blog.content,
@@ -73,50 +207,48 @@ export default function BlogDetailsPage() {
         }
       );
 
-      const data = await response.json();
+      const data =
+        await response.json();
 
       if (data?.success) {
         setAiSummary(data.summary);
-      } else {
-        alert("Failed to generate summary");
       }
     } catch (error) {
       console.error(error);
-      alert("Error generating summary");
     } finally {
       setSummaryLoading(false);
     }
   };
 
-  /* ================= IMAGE HELPER ================= */
   const getImageUrl = (
     image: string | undefined
   ) => {
     if (!image || image.trim() === "")
       return "/placeholder.jpg";
 
-    if (image.startsWith("http")) return image;
+    if (image.startsWith("http"))
+      return image;
 
     return image;
   };
 
-  /* ================= LOADING ================= */
+  const displayBlog =
+    translatedBlog || blog;
+
   if (loading) {
     return (
       <div
         style={{
           padding: "80px",
           textAlign: "center",
-          fontSize: "18px",
         }}
       >
-        Loading blog...
+        {t.loading}
       </div>
     );
   }
 
-  /* ================= ERROR ================= */
-  if (error || !blog) {
+  if (error || !displayBlog) {
     return (
       <div
         style={{
@@ -124,14 +256,15 @@ export default function BlogDetailsPage() {
           textAlign: "center",
         }}
       >
-        <h2>{error || "Blog not found"}</h2>
+        <h2>
+          {error || "Blog not found"}
+        </h2>
       </div>
     );
   }
 
   return (
     <>
-      {/* HERO SECTION */}
       <section
         style={{
           padding: "80px 20px 40px",
@@ -140,65 +273,102 @@ export default function BlogDetailsPage() {
           margin: "0 auto",
         }}
       >
-        <p
+        {/* TRANSLATION CONTROLS */}
+        <div
           style={{
-            color: "var(--primary)",
-            fontWeight: "700",
-            textTransform: "uppercase",
-            letterSpacing: "1px",
-            marginBottom: "15px",
+            display: "flex",
+            justifyContent: "center",
+            gap: "15px",
+            marginBottom: "25px",
+            flexWrap: "wrap",
           }}
         >
-          Thought Leadership
-        </p>
+          <select
+            value={selectedLanguage}
+            onChange={(e) =>
+              setSelectedLanguage(
+                e.target.value as Language
+              )
+            }
+            style={{
+              padding: "10px 14px",
+              borderRadius: "8px",
+              border:
+                "1px solid #d1d5db",
+            }}
+          >
+            <option value="en">
+              English
+            </option>
+            <option value="hi">
+              Hindi
+            </option>
+            <option value="mr">
+              Marathi
+            </option>
+            <option value="fr">
+              French
+            </option>
+            <option value="es">
+              Spanish
+            </option>
+            <option value="de">
+              German
+            </option>
+          </select>
 
-        <h1
-          style={{
-            fontSize: "48px",
-            fontWeight: "800",
-            lineHeight: "1.2",
-            marginBottom: "20px",
-          }}
-        >
-          {blog.title}
-        </h1>
+          <button
+            onClick={translateBlog}
+            style={{
+              background: "#2563eb",
+              color: "#fff",
+              border: "none",
+              padding: "10px 18px",
+              borderRadius: "8px",
+              cursor: "pointer",
+              fontWeight: "600",
+            }}
+          >
+            {translating
+              ? t.loading
+              : t.translate}
+          </button>
 
-        <p
-          style={{
-            color: "var(--muted)",
-            fontSize: "17px",
-            maxWidth: "700px",
-            margin: "0 auto",
-            lineHeight: "1.8",
-          }}
-        >
-          {blog.excerpt ||
-            "Read deep insights, strategies, and perspectives from visionary leaders."}
-        </p>
+          <button
+            onClick={resetTranslation}
+            style={{
+              background: "#dc2626",
+              color: "#fff",
+              border: "none",
+              padding: "10px 18px",
+              borderRadius: "8px",
+              cursor: "pointer",
+              fontWeight: "600",
+            }}
+          >
+            {t.reset}
+          </button>
+        </div>
+
+        <p>Thought Leadership</p>
+
+        <h1>{displayBlog.title}</h1>
+
+        <p>{displayBlog.excerpt}</p>
       </section>
 
-      {/* FEATURE IMAGE */}
-      <div
+      <img
+        src={getImageUrl(
+          displayBlog.image
+        )}
+        alt={displayBlog.title}
         style={{
-          maxWidth: "1100px",
-          margin: "0 auto",
-          padding: "20px",
+          width: "100%",
+          maxHeight: "550px",
+          objectFit: "cover",
         }}
-      >
-        <img
-          src={getImageUrl(blog.image)}
-          alt={blog.title || "Blog image"}
-          style={{
-            width: "100%",
-            maxHeight: "550px",
-            objectFit: "cover",
-            borderRadius: "20px",
-            boxShadow: "var(--shadow-md)",
-          }}
-        />
-      </div>
+      />
 
-      {/* CONTENT SECTION */}
       <section
         style={{
           maxWidth: "900px",
@@ -206,109 +376,57 @@ export default function BlogDetailsPage() {
           padding: "0 20px",
         }}
       >
-        {/* AUTHOR INFO */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "16px",
-            marginBottom: "40px",
-            paddingBottom: "25px",
-            borderBottom:
-              "1px solid var(--border)",
-          }}
-        >
-          <div
-            style={{
-              width: "55px",
-              height: "55px",
-              borderRadius: "50%",
-              background:
-                "linear-gradient(135deg,#2563eb,#7c3aed)",
-            }}
-          />
-
-          <div>
-            <h4
-              style={{
-                fontSize: "18px",
-                fontWeight: "700",
-              }}
-            >
-              {blog.author || "Admin"}
-            </h4>
-
-            <p
-              style={{
-                fontSize: "14px",
-                color: "var(--muted)",
-              }}
-            >
-              Published Author
-            </p>
-          </div>
-        </div>
-
-        {/* AI SUMMARY BUTTON */}
+        {/* SUMMARY BUTTON */}
         <button
           onClick={generateSummary}
-          disabled={summaryLoading}
           style={{
-            background: "#2563eb",
+            background: "#f59e0b",
             color: "#fff",
             border: "none",
             padding: "12px 20px",
             borderRadius: "8px",
             cursor: "pointer",
-            fontWeight: "600",
-            marginBottom: "25px",
+            fontWeight: "700",
+            marginBottom: "20px",
           }}
         >
           {summaryLoading
-            ? "Generating Summary..."
-            : "Blog Summary"}
+            ? t.loading
+            : t.blogSummary}
         </button>
 
-        {/* AI SUMMARY BOX */}
+        {/* SUMMARY BOX */}
         {aiSummary && (
           <div
             style={{
-              background: "#f8fafc",
+              background: "#fff7ed",
               padding: "20px",
               borderRadius: "12px",
               marginBottom: "30px",
-              border: "1px solid #e2e8f0",
+              border:
+                "1px solid #fed7aa",
             }}
           >
             <h3
               style={{
-                marginBottom: "12px",
+                marginBottom: "10px",
               }}
             >
-              AI Summary
+              {t.blogSummary}
             </h3>
-
-            <p
-              style={{
-                lineHeight: "1.8",
-                color: "#334155",
-              }}
-            >
-              {aiSummary}
-            </p>
+            <p>{aiSummary}</p>
           </div>
         )}
 
         {/* BLOG CONTENT */}
         <div
           style={{
-            fontSize: "19px",
-            lineHeight: "2",
-            color: "var(--text)",
             whiteSpace: "pre-wrap",
+            lineHeight: "1.9",
+            fontSize: "18px",
           }}
         >
-          {blog.content || "No content available."}
+          {displayBlog.content}
         </div>
       </section>
     </>

@@ -11,17 +11,24 @@ type NewsItem = {
   image?: string;
   category?: string | { name?: string } | null;
   author?: string | { name?: string } | null;
-  source?: string;
 };
 
-export default function LatestNews() {
+type Props = {
+  limit?: number;
+  showViewAll?: boolean;
+};
+
+export default function LatestNews({
+  limit,
+  showViewAll = true,
+}: Props) {
   const [news, setNews] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     fetchNews();
-  }, []);
+  }, [limit]);
 
   const fetchNews = async () => {
     try {
@@ -44,7 +51,11 @@ export default function LatestNews() {
         ? data
         : [];
 
-      setNews(fetchedNews);
+      setNews(
+        limit
+          ? fetchedNews.slice(0, limit)
+          : fetchedNews
+      );
     } catch (error) {
       console.error("News Fetch Error:", error);
       setError("Failed to load news");
@@ -57,53 +68,36 @@ export default function LatestNews() {
   return (
     <section
       style={{
-        padding: "100px 30px",
-        background:
-          "linear-gradient(to bottom, transparent, rgba(37,99,235,0.03))",
+        padding: "60px 20px",
+        maxWidth: "1400px",
+        margin: "0 auto",
       }}
     >
       {/* HEADER */}
-      <div
-        style={{
-          textAlign: "center",
-          marginBottom: "60px",
-        }}
-      >
-        <p
+      {showViewAll && (
+        <div
           style={{
-            color: "var(--primary)",
-            fontWeight: 700,
-            letterSpacing: "2px",
-            marginBottom: "10px",
-            textTransform: "uppercase",
+            display: "flex",
+            justifyContent: "flex-end",
+            marginBottom: "30px",
           }}
         >
-          Global Headlines
-        </p>
-
-        <h2
-          className="gradient-text"
-          style={{
-            fontSize: "44px",
-            fontWeight: 800,
-          }}
-        >
-          Latest News
-        </h2>
-
-        <p
-          style={{
-            maxWidth: "700px",
-            margin: "18px auto 0",
-            fontSize: "17px",
-            color: "var(--muted)",
-          }}
-        >
-          Stay updated with breaking business
-          news, market shifts, world events, and
-          strategic insights shaping industries.
-        </p>
-      </div>
+          <Link
+            href="/news"
+            style={{
+              padding: "12px 22px",
+              border: "1px solid var(--border)",
+              borderRadius: "12px",
+              fontWeight: 600,
+              background: "var(--card)",
+              textDecoration: "none",
+              color: "var(--text)",
+            }}
+          >
+            View All →
+          </Link>
+        </div>
+      )}
 
       {/* LOADING */}
       {loading && (
@@ -152,191 +146,133 @@ export default function LatestNews() {
             style={{
               display: "grid",
               gridTemplateColumns:
-                "repeat(3, 1fr)",
+                "repeat(3, minmax(0, 1fr))",
               gap: "28px",
               maxWidth: "1300px",
               margin: "0 auto",
             }}
           >
-            {news
-              .slice(0, 6)
-              .map((item, index) => {
-                const categoryName =
-                  item.category &&
-                  typeof item.category === "object"
-                    ? item.category.name || "News"
-                    : item.category || "News";
+            {news.map((item, index) => {
+              const categoryName =
+                item.category &&
+                typeof item.category === "object"
+                  ? item.category.name || "News"
+                  : item.category || "News";
 
-                const authorName =
-                  item.author &&
-                  typeof item.author === "object"
-                    ? item.author.name || "Admin"
-                    : item.author || "Admin";
-
-                return (
+              return (
+                <div
+                  key={
+                    item._id ||
+                    item.id ||
+                    index
+                  }
+                  className="card"
+                  style={{
+                    borderRadius: "18px",
+                    overflow: "hidden",
+                    display: "flex",
+                    flexDirection: "column",
+                    background: "var(--card)",
+                    border:
+                      "1px solid var(--border)",
+                    boxShadow:
+                      "var(--shadow-sm)",
+                    minHeight: "450px",
+                  }}
+                >
+                  {/* IMAGE */}
                   <div
-                    key={
-                      item._id ||
-                      item.id ||
-                      index
-                    }
-                    className="card"
                     style={{
-                      borderRadius: "18px",
+                      height: "220px",
                       overflow: "hidden",
-                      display: "flex",
-                      flexDirection: "column",
-                      height: "100%",
-                      background: "var(--card)",
-                      border:
-                        "1px solid var(--border)",
-                      boxShadow:
-                        "var(--shadow-sm)",
                     }}
                   >
-                    {/* IMAGE */}
-                    <div
-                      style={{
-                        height: "240px",
-                        overflow: "hidden",
+                    <img
+                      src={
+                        item.image &&
+                        item.image.trim() !== ""
+                          ? item.image
+                          : "/placeholder.jpg"
+                      }
+                      alt={item.title}
+                      onError={(e) => {
+                        e.currentTarget.src =
+                          "/placeholder.jpg";
                       }}
-                    >
-                      <img
-                        src={
-                          item.image &&
-                          item.image.trim() !== ""
-                            ? item.image
-                            : "/placeholder.jpg"
-                        }
-                        alt={item.title}
-                        onError={(e) => {
-                          e.currentTarget.src =
-                            "/placeholder.jpg";
-                        }}
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                          transition:
-                            "transform 0.4s ease",
-                        }}
-                      />
-                    </div>
-
-                    {/* CONTENT */}
-                    <div
                       style={{
-                        padding: "24px",
-                        display: "flex",
-                        flexDirection: "column",
-                        flexGrow: 1,
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
                       }}
-                    >
-                      {/* TOP */}
-                      <div
-                        style={{
-                          display: "flex",
-                          justifyContent:
-                            "space-between",
-                          alignItems:
-                            "center",
-                          marginBottom: "14px",
-                        }}
-                      >
-                        <span
-                          style={{
-                            color:
-                              "var(--primary)",
-                            fontSize: "13px",
-                            fontWeight: "700",
-                            textTransform:
-                              "uppercase",
-                          }}
-                        >
-                          {categoryName}
-                        </span>
-
-                        <span
-                          style={{
-                            background:
-                              "rgba(37,99,235,0.08)",
-                            padding: "6px 12px",
-                            borderRadius: "20px",
-                            fontSize: "12px",
-                            fontWeight: "600",
-                            color:
-                              "var(--primary)",
-                          }}
-                        >
-                          #{index + 1}
-                        </span>
-                      </div>
-
-                      {/* TITLE */}
-                      <h3
-                        style={{
-                          fontSize: "22px",
-                          lineHeight: "1.4",
-                          fontWeight: "700",
-                          marginBottom: "14px",
-                          color: "var(--text)",
-                        }}
-                      >
-                        {item.title}
-                      </h3>
-
-                      {/* SUMMARY */}
-                      <p
-                        style={{
-                          flexGrow: 1,
-                          lineHeight: "1.7",
-                          marginBottom: "20px",
-                          color: "var(--muted)",
-                        }}
-                      >
-                        {item.summary ||
-                          "No summary available"}
-                      </p>
-
-                      {/* AUTHOR */}
-                      <div
-                        style={{
-                          marginBottom: "16px",
-                        }}
-                      >
-                        <small
-                          style={{
-                            color: "var(--muted)",
-                          }}
-                        >
-                          By {authorName}
-                        </small>
-                      </div>
-
-                      {/* BUTTON */}
-                      <Link
-                        href={`/news/${
-                          item._id || item.id
-                        }`}
-                        style={{
-                          display: "inline-block",
-                          background:
-                            "var(--primary)",
-                          color: "#fff",
-                          padding: "12px 18px",
-                          borderRadius: "10px",
-                          fontWeight: "600",
-                          width: "fit-content",
-                          textDecoration:
-                            "none",
-                        }}
-                      >
-                        Read Full News →
-                      </Link>
-                    </div>
+                    />
                   </div>
-                );
-              })}
+
+                  {/* CONTENT */}
+                  <div
+                    style={{
+                      padding: "24px",
+                      display: "flex",
+                      flexDirection: "column",
+                      flexGrow: 1,
+                    }}
+                  >
+                    <span
+                      style={{
+                        color: "var(--primary)",
+                        fontSize: "13px",
+                        fontWeight: "700",
+                        textTransform: "uppercase",
+                        marginBottom: "12px",
+                      }}
+                    >
+                      {categoryName}
+                    </span>
+
+                    <h3
+                      style={{
+                        fontSize: "22px",
+                        lineHeight: "1.4",
+                        fontWeight: "700",
+                        marginBottom: "14px",
+                      }}
+                    >
+                      {item.title}
+                    </h3>
+
+                    <p
+                      style={{
+                        flexGrow: 1,
+                        lineHeight: "1.7",
+                        marginBottom: "20px",
+                        color: "var(--muted)",
+                      }}
+                    >
+                      {item.summary ||
+                        "No summary available"}
+                    </p>
+
+                    <Link
+                      href={`/news/${
+                        item._id || item.id
+                      }`}
+                      style={{
+                        display: "inline-block",
+                        background:
+                          "var(--primary)",
+                        color: "#fff",
+                        padding: "12px 18px",
+                        borderRadius: "10px",
+                        fontWeight: "600",
+                        width: "fit-content",
+                        textDecoration: "none",
+                      }}
+                    >
+                      Read More →
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
     </section>

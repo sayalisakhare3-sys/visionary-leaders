@@ -23,9 +23,7 @@ export default function Newsletter() {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   };
 
-  const handleSubscribe = async (
-    e: React.FormEvent
-  ) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!email.trim()) {
@@ -41,51 +39,37 @@ export default function Newsletter() {
     try {
       setLoading(true);
 
-      const response = await fetch(
-        "http://localhost:5000/api/subscribers",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            email: email.trim(),
-          }),
-        }
-      );
+      const response = await fetch("http://localhost:5000/api/subscribers", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: email.trim(),
+        }),
+      });
 
       const data = await response.json();
 
       if (response.ok) {
-        setMessage(
-          "✅ Thank you for subscribing!"
-        );
+        setMessage("✅ Thank you for subscribing!");
         setEmail("");
       } else {
-        setMessage(
-          data.message || "❌ Subscription failed"
-        );
+        setMessage(data.message || "❌ Subscription failed");
       }
     } catch (error) {
       console.error(error);
-      setMessage(
-        "❌ Something went wrong. Please try again."
-      );
+      setMessage("❌ Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <section
-      id="subscribe"
-      className="newsletter"
-    >
+    <section id="newsletter" className="newsletter">
       <div className="newsletter-container">
         {/* SMALL LABEL */}
-        <p className="newsletter-label">
-          Stay Updated
-        </p>
+        <p className="newsletter-label">Stay Updated</p>
 
         {/* TITLE */}
         <h2 className="newsletter-title">
@@ -94,36 +78,24 @@ export default function Newsletter() {
 
         {/* SUBTITLE */}
         <p className="newsletter-subtitle">
-          Get exclusive access to business
-          insights, startup trends,
-          leadership stories, and global
-          market intelligence delivered
+          Get exclusive access to business insights, startup trends,
+          leadership stories, and global market intelligence delivered
           directly to your inbox.
         </p>
 
         {/* FORM */}
-        <form
-          onSubmit={handleSubscribe}
-          className="newsletter-form"
-        >
+        <form onSubmit={handleSubscribe} className="newsletter-form">
           <input
             type="email"
             placeholder="Enter your email address"
             value={email}
-            onChange={(e) =>
-              setEmail(e.target.value)
-            }
+            onChange={(e) => setEmail(e.target.value)}
             disabled={loading}
             required
           />
 
-          <button
-            type="submit"
-            disabled={loading}
-          >
-            {loading
-              ? "Subscribing..."
-              : "Subscribe"}
+          <button type="submit" disabled={loading}>
+            {loading ? "Subscribing..." : "Subscribe"}
           </button>
         </form>
 

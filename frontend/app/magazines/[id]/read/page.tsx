@@ -12,14 +12,7 @@ const FlipBookViewer = dynamic(
 interface Magazine {
   id: number;
   title: string;
-  description?: string;
-  edition?: string;
   pdfUrl?: string;
-  publishDate?: string;
-  category?: {
-    id: number;
-    name: string;
-  };
 }
 
 export default function ReadMagazinePage() {
@@ -43,11 +36,9 @@ export default function ReadMagazinePage() {
 
   useEffect(() => {
     if (!id) return;
-
     fetchMagazine();
   }, [id]);
 
-  /* ================= FETCH MAGAZINE ================= */
   const fetchMagazine = async () => {
     try {
       setLoading(true);
@@ -65,20 +56,13 @@ export default function ReadMagazinePage() {
         setError("Magazine not found");
       }
     } catch (error) {
-      console.error(
-        "Fetch magazine error:",
-        error
-      );
-
-      setError(
-        "Failed to load magazine"
-      );
+      console.error("Fetch magazine error:", error);
+      setError("Failed to load magazine");
     } finally {
       setLoading(false);
     }
   };
 
-  /* ================= PDF URL ================= */
   const getPdfUrl = (pdf?: string) => {
     if (!pdf || pdf.trim() === "") {
       return "";
@@ -91,16 +75,17 @@ export default function ReadMagazinePage() {
     return `http://localhost:5000${pdf}`;
   };
 
-  /* ================= LOADING ================= */
   if (loading) {
     return (
       <div
         style={{
           minHeight: "100vh",
+          background: "#ffffff",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          fontSize: "20px",
+          color: "#111827",
+          fontSize: "22px",
           fontWeight: "600",
         }}
       >
@@ -109,16 +94,17 @@ export default function ReadMagazinePage() {
     );
   }
 
-  /* ================= ERROR ================= */
   if (error) {
     return (
       <div
         style={{
           minHeight: "100vh",
+          background: "#ffffff",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           flexDirection: "column",
+          color: "#111827",
           gap: "12px",
         }}
       >
@@ -127,15 +113,16 @@ export default function ReadMagazinePage() {
     );
   }
 
-  /* ================= NOT FOUND ================= */
   if (!magazine) {
     return (
       <div
         style={{
           minHeight: "100vh",
+          background: "#ffffff",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          color: "#111827",
         }}
       >
         Magazine not found
@@ -146,121 +133,89 @@ export default function ReadMagazinePage() {
   return (
     <div
       style={{
-        background: "#f8fafc",
+        background: "#ffffff",
         minHeight: "100vh",
-        padding: "40px 20px",
+        width: "100%",
       }}
     >
-      {/* HEADER */}
+      {/* TOP HEADER */}
       <div
         style={{
-          textAlign: "center",
-          marginBottom: "30px",
-          maxWidth: "900px",
-          marginInline: "auto",
+          width: "100%",
+          background: "#ffffff",
+          height: "70px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "0 30px",
+          borderBottom: "1px solid #e5e7eb",
+          position: "sticky",
+          top: 0,
+          zIndex: 999,
         }}
       >
-        {/* CATEGORY */}
-        {magazine.category?.name && (
-          <p
-            style={{
-              fontSize: "13px",
-              fontWeight: "700",
-              color: "#2563eb",
-              textTransform: "uppercase",
-              marginBottom: "10px",
-            }}
-          >
-            {magazine.category.name}
-          </p>
-        )}
-
-        {/* TITLE */}
-        <h1
-          style={{
-            fontSize: "40px",
-            fontWeight: "800",
-            marginBottom: "14px",
-          }}
-        >
-          {magazine.title}
-        </h1>
-
-        {/* DESCRIPTION */}
-        {magazine.description && (
-          <p
-            style={{
-              color: "#64748b",
-              lineHeight: "1.8",
-              fontSize: "16px",
-              marginBottom: "14px",
-            }}
-          >
-            {magazine.description}
-          </p>
-        )}
-
-        {/* EDITION */}
-        {magazine.edition && (
-          <p
-            style={{
-              fontWeight: "600",
-              color: "#2563eb",
-              marginBottom: "10px",
-            }}
-          >
-            Edition: {magazine.edition}
-          </p>
-        )}
-
-        {/* PUBLISH DATE */}
-        {magazine.publishDate && (
-          <p
-            style={{
-              fontSize: "13px",
-              color: "#94a3b8",
-            }}
-          >
-            Published on{" "}
-            {new Date(
-              magazine.publishDate
-            ).toDateString()}
-          </p>
-        )}
-      </div>
-
-      {/* PDF VIEWER */}
-      {magazine.pdfUrl ? (
-        <FlipBookViewer
-          pdfUrl={getPdfUrl(
-            magazine.pdfUrl
-          )}
-          title={magazine.title}
-        />
-      ) : (
+        {/* LEFT */}
         <div
           style={{
-            textAlign: "center",
-            padding: "60px",
-            background: "#fff",
-            borderRadius: "16px",
-            border:
-              "1px solid #e2e8f0",
-            maxWidth: "800px",
-            margin: "0 auto",
+            display: "flex",
+            alignItems: "center",
+            color: "#111827",
           }}
         >
-          <h3>No PDF uploaded</h3>
-          <p
+          <span
             style={{
-              color: "#64748b",
-              marginTop: "10px",
+              fontWeight: "700",
+              fontSize: "14px",
+              letterSpacing: "1px",
             }}
           >
-            This magazine currently has no readable PDF.
-          </p>
+            MAGAZINE VIEWER
+          </span>
         </div>
-      )}
+
+        {/* RIGHT EMPTY */}
+        <div style={{ width: "100px" }} />
+      </div>
+
+      {/* READER AREA */}
+      <div
+        style={{
+          width: "100%",
+          padding: "0",
+          marginTop: "0px",
+        }}
+      >
+        {magazine.pdfUrl ? (
+          <FlipBookViewer
+            pdfUrl={getPdfUrl(
+              magazine.pdfUrl
+            )}
+            title={magazine.title}
+          />
+        ) : (
+          <div
+            style={{
+              textAlign: "center",
+              padding: "60px",
+              background: "#ffffff",
+              borderRadius: "16px",
+              maxWidth: "800px",
+              margin: "40px auto",
+              border: "1px solid #e5e7eb",
+            }}
+          >
+            <h3>No PDF uploaded</h3>
+            <p
+              style={{
+                color: "#64748b",
+                marginTop: "10px",
+              }}
+            >
+              This magazine currently has no readable PDF.
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

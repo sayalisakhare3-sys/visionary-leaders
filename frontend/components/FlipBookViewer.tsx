@@ -29,18 +29,19 @@ export default function FlipBookViewer({
   const [translatedText, setTranslatedText] = useState("");
   const [rating, setRating] = useState(0);
 
-  /* SAME WIDTH, SMALLER HEIGHT */
-  const [bookWidth, setBookWidth] = useState(500);
-  const [bookHeight, setBookHeight] = useState(580);
+  const [bookWidth, setBookWidth] = useState(320);
+  const [bookHeight, setBookHeight] = useState(480);
+
+  const [autoFlip, setAutoFlip] = useState(false);
 
   useEffect(() => {
     const updateSize = () => {
       if (window.innerWidth < 768) {
-        setBookWidth(500);
-        setBookHeight(520);
+        setBookWidth(150);
+        setBookHeight(220);
       } else {
-        setBookWidth(500);
-        setBookHeight(580);
+        setBookWidth(320);
+        setBookHeight(480);
       }
     };
 
@@ -50,6 +51,18 @@ export default function FlipBookViewer({
     return () =>
       window.removeEventListener("resize", updateSize);
   }, []);
+
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+
+    if (autoFlip) {
+      interval = setInterval(() => {
+        flipBookRef.current?.pageFlip()?.flipNext();
+      }, 2500);
+    }
+
+    return () => clearInterval(interval);
+  }, [autoFlip]);
 
   const onDocumentLoadSuccess = ({
     numPages,
@@ -76,9 +89,7 @@ export default function FlipBookViewer({
     setZoom((prev) => Math.max(prev - 0.2, 0.8));
 
   const handleFullscreen = () => {
-    const el = document.getElementById(
-      "magazine-reader"
-    );
+    const el = document.getElementById("magazine-reader");
     el?.requestFullscreen();
   };
 
@@ -90,43 +101,173 @@ export default function FlipBookViewer({
     setTranslatedText("Translated PDF content...");
   };
 
+  const topIconBtn = {
+    width: "42px",
+    height: "42px",
+    borderRadius: "50%",
+    border: "1px solid rgba(255,255,255,0.08)",
+    background: "#2a2a2a",
+    color: "#fff",
+    cursor: "pointer",
+    fontSize: "18px",
+    fontWeight: "600",
+  };
+
+  const pageCounterStyle = {
+    background: "#2a2a2a",
+    color: "#fff",
+    padding: "10px 18px",
+    borderRadius: "999px",
+    fontWeight: "700",
+    fontSize: "14px",
+    minWidth: "90px",
+    textAlign: "center" as const,
+  };
+
+  const bottomBtn = {
+    padding: "14px 24px",
+    borderRadius: "999px",
+    border: "none",
+    background: "#111827",
+    color: "#fff",
+    fontWeight: "600",
+    fontSize: "14px",
+    cursor: "pointer",
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+  };
+
   return (
     <div className="reader-page">
-      {/* BLACK BOX */}
       <div
         id="magazine-reader"
-        className="flipbook-black-box"
+        style={{
+          background: "#1b1b1b",
+          minHeight: "100vh",
+          width: "100%",
+          padding: "0",
+        }}
       >
-        {/* TOOLBAR */}
-        <div className="flipbook-toolbar">
-          <button onClick={prevPage}>⬅</button>
+        {/* TOP TOOLBAR */}
+        <div
+          style={{
+            height: "70px",
+            background: "#111",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "0 30px",
+            color: "#fff",
+            position: "sticky",
+            top: 0,
+            zIndex: 999,
+          }}
+        >
+          {/* LEFT */}
+          <div
+            style={{
+              display: "flex",
+              gap: "12px",
+              alignItems: "center",
+            }}
+          >
+            <button onClick={prevPage} style={topIconBtn}>
+              ❮
+            </button>
 
-          <button onClick={nextPage}>➡</button>
+            <button onClick={nextPage} style={topIconBtn}>
+              ❯
+            </button>
 
-          <button onClick={zoomIn}>➕</button>
+            <button onClick={zoomOut} style={topIconBtn}>
+              −
+            </button>
 
-          <button onClick={zoomOut}>➖</button>
+            <button onClick={zoomIn} style={topIconBtn}>
+              +
+            </button>
+          </div>
 
-          <a href={pdfUrl} target="_blank">
-            ⬇
-          </a>
-
-          <button onClick={handleFullscreen}>
-            ⛶
-          </button>
-
-          <div className="flipbook-page-number">
+          {/* PAGE NUMBER */}
+          <div style={pageCounterStyle}>
             {currentPage} / {numPages}
+          </div>
+
+          {/* RIGHT */}
+          <div
+            style={{
+              display: "flex",
+              gap: "12px",
+              alignItems: "center",
+            }}
+          >
+            <button
+              onClick={handleFullscreen}
+              style={topIconBtn}
+            >
+              ⛶
+            </button>
+
+            <button
+              onClick={() =>
+                setAutoFlip(!autoFlip)
+              }
+              style={topIconBtn}
+            >
+              ⟳
+            </button>
+
+            <a
+              href={pdfUrl}
+              target="_blank"
+              style={{
+                ...topIconBtn,
+                textDecoration: "none",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              ⬇
+            </a>
           </div>
         </div>
 
-        {/* PDF */}
-        <div
-          className="flipbook-viewer"
-          style={{
-            minHeight: `${bookHeight}px`,
-          }}
-        >
+        {/* VIEWER SECTION */}
+<div
+  style={{
+    minHeight: "700px",
+    paddingBottom: "40px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+    background:
+      "linear-gradient(to right, #4a4a4a, #3b3b3b, #4a4a4a)",
+  }}
+>
+          {/* LEFT ARROW */}
+          <button
+            onClick={prevPage}
+            style={{
+              position: "absolute",
+              left: "30px",
+              top: "50%",
+              transform: "translateY(-50%)",
+              zIndex: 100,
+              width: "60px",
+              height: "120px",
+              background: "rgba(255,255,255,0.15)",
+              border: "none",
+              color: "#fff",
+              fontSize: "30px",
+              cursor: "pointer",
+            }}
+          >
+            ❮
+          </button>
+
           <Document
             file={pdfUrl}
             onLoadSuccess={onDocumentLoadSuccess}
@@ -141,19 +282,34 @@ export default function FlipBookViewer({
                 ref={flipBookRef}
                 width={bookWidth}
                 height={bookHeight}
-                onFlip={onFlip}
+                size="fixed"
+                minWidth={bookWidth}
+                maxWidth={bookWidth}
+                minHeight={bookHeight}
+                maxHeight={bookHeight}
+                drawShadow={true}
+                flippingTime={700}
+                usePortrait={false}
+                startZIndex={0}
+                autoSize={false}
+                maxShadowOpacity={0.5}
                 showCover={false}
+                mobileScrollSupport={true}
+                onFlip={onFlip}
               >
                 {Array.from(
                   { length: numPages },
                   (_, index) => (
                     <div
                       key={index}
-                      className="flipbook-page"
+                      style={{
+                        background: "#fff",
+                        overflow: "hidden",
+                      }}
                     >
                       <Page
                         pageNumber={index + 1}
-                        height={bookHeight}
+                        width={bookWidth}
                         renderTextLayer={false}
                         renderAnnotationLayer={false}
                       />
@@ -163,74 +319,105 @@ export default function FlipBookViewer({
               </FlipBook>
             </div>
           </Document>
+
+          {/* RIGHT ARROW */}
+          <button
+            onClick={nextPage}
+            style={{
+              position: "absolute",
+              right: "30px",
+              top: "50%",
+              transform: "translateY(-50%)",
+              zIndex: 100,
+              width: "60px",
+              height: "120px",
+              background: "rgba(255,255,255,0.15)",
+              border: "none",
+              color: "#fff",
+              fontSize: "30px",
+              cursor: "pointer",
+            }}
+          >
+            ❯
+          </button>
         </div>
       </div>
 
-      {/* BELOW PDF */}
-      <div className="bottomSection">
-        {/* ACTION BUTTONS */}
-        <div className="magazine-bottom-actions">
-          <button
-            className="summary-btn"
-            onClick={generateSummary}
-          >
-            Generate Summary
-          </button>
+      {/* BOTTOM ACTIONS */}
+      <div
+        style={{
+          display: "flex",
+          gap: "16px",
+          justifyContent: "center",
+          padding: "30px",
+          flexWrap: "wrap",
+        }}
+      >
+        <button
+          onClick={generateSummary}
+          style={bottomBtn}
+        >
+          ✨ Generate Summary
+        </button>
 
-          <button
-            className="translate-btn"
-            onClick={translatePdf}
-          >
-            Translate PDF
-          </button>
+        <button
+          onClick={translatePdf}
+          style={bottomBtn}
+        >
+          🌍 Translate PDF
+        </button>
 
-          <a
-            href={pdfUrl}
-            target="_blank"
-            className="download-btn"
-          >
-            Download PDF
-          </a>
-        </div>
-
-        {/* RATING */}
-        <div className="magazine-rating-section">
-          <h3>Rate this magazine</h3>
-
-          <div className="rating-stars">
-            {[1, 2, 3, 4, 5].map((star) => (
-              <span
-                key={star}
-                onClick={() => setRating(star)}
-                style={{
-                  color:
-                    star <= rating
-                      ? "#f59e0b"
-                      : "#d1d5db",
-                }}
-              >
-                ★
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* SUMMARY */}
-        {summary && (
-          <div className="summary-box">
-            <h3>Summary</h3>
-            <p>{summary}</p>
-          </div>
-        )}
-
-        {/* TRANSLATION */}
-        {translatedText && (
-          <div className="translate-box">
-            <h3>Translated PDF</h3>
-            <p>{translatedText}</p>
-          </div>
-        )}
+        <a
+          href={pdfUrl}
+          target="_blank"
+          style={{
+            ...bottomBtn,
+            textDecoration: "none",
+          }}
+        >
+          ⬇ Download PDF
+        </a>
       </div>
+
+      {/* RATING */}
+      <div className="magazine-rating-section">
+        <h3>Rate this magazine</h3>
+
+        <div className="rating-stars">
+          {[1, 2, 3, 4, 5].map((star) => (
+            <span
+              key={star}
+              onClick={() => setRating(star)}
+              style={{
+                color:
+                  star <= rating
+                    ? "#f59e0b"
+                    : "#d1d5db",
+                cursor: "pointer",
+                fontSize: "28px",
+              }}
+            >
+              ★
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* SUMMARY */}
+      {summary && (
+        <div className="summary-box">
+          <h3>Summary</h3>
+          <p>{summary}</p>
+        </div>
+      )}
+
+      {/* TRANSLATION */}
+      {translatedText && (
+        <div className="translate-box">
+          <h3>Translated PDF</h3>
+          <p>{translatedText}</p>
+        </div>
+      )}
     </div>
   );
 }

@@ -44,14 +44,8 @@ export default function SearchPage() {
   const BASE_URL = "http://localhost:5000";
 
   const getImageUrl = (path?: string) => {
-    if (!path || path.trim() === "") {
-      return "/placeholder.jpg";
-    }
-
-    if (path.startsWith("http")) {
-      return path;
-    }
-
+    if (!path || path.trim() === "") return "/placeholder.jpg";
+    if (path.startsWith("http")) return path;
     return `${BASE_URL}${path}`;
   };
 
@@ -61,53 +55,26 @@ export default function SearchPage() {
 
       const encodedQuery = encodeURIComponent(searchTerm);
 
-      const [
-        articlesRes,
-        magazinesRes,
-        blogsRes,
-        newsRes,
-      ] = await Promise.all([
-        fetch(`${BASE_URL}/api/articles?search=${encodedQuery}`),
-        fetch(`${BASE_URL}/api/magazines?search=${encodedQuery}`),
-        fetch(`${BASE_URL}/api/blogs?search=${encodedQuery}`),
-        fetch(`${BASE_URL}/api/news?search=${encodedQuery}`),
-      ]);
+      const [articlesRes, magazinesRes, blogsRes, newsRes] =
+        await Promise.all([
+          fetch(`${BASE_URL}/api/articles?search=${encodedQuery}`),
+          fetch(`${BASE_URL}/api/magazines?search=${encodedQuery}`),
+          fetch(`${BASE_URL}/api/blogs?search=${encodedQuery}`),
+          fetch(`${BASE_URL}/api/news?search=${encodedQuery}`),
+        ]);
 
-      const [
-        articlesData,
-        magazinesData,
-        blogsData,
-        newsData,
-      ] = await Promise.all([
-        articlesRes.json(),
-        magazinesRes.json(),
-        blogsRes.json(),
-        newsRes.json(),
-      ]);
+      const [articlesData, magazinesData, blogsData, newsData] =
+        await Promise.all([
+          articlesRes.json(),
+          magazinesRes.json(),
+          blogsRes.json(),
+          newsRes.json(),
+        ]);
 
-      setArticles(
-        Array.isArray(articlesData?.data)
-          ? articlesData.data
-          : []
-      );
-
-      setMagazines(
-        Array.isArray(magazinesData?.data)
-          ? magazinesData.data
-          : []
-      );
-
-      setBlogs(
-        Array.isArray(blogsData?.data)
-          ? blogsData.data
-          : []
-      );
-
-      setNews(
-        Array.isArray(newsData?.data)
-          ? newsData.data
-          : []
-      );
+      setArticles(Array.isArray(articlesData?.data) ? articlesData.data : []);
+      setMagazines(Array.isArray(magazinesData?.data) ? magazinesData.data : []);
+      setBlogs(Array.isArray(blogsData?.data) ? blogsData.data : []);
+      setNews(Array.isArray(newsData?.data) ? newsData.data : []);
     } catch (err) {
       console.error("Search error:", err);
 
@@ -120,10 +87,17 @@ export default function SearchPage() {
     }
   };
 
+  // ✅ FIXED: prevent empty query API calls
   useEffect(() => {
-    if (query) {
-      fetchSearchResults(query);
+    if (!query || query.length < 2) {
+      setArticles([]);
+      setMagazines([]);
+      setBlogs([]);
+      setNews([]);
+      return;
     }
+
+    fetchSearchResults(query);
   }, [query]);
 
   const sectionTitleStyle = {
@@ -163,24 +137,25 @@ export default function SearchPage() {
 
         <h1
           className="gradient-text"
-          style={{
-            fontSize: "48px",
-            fontWeight: "900",
-          }}
+          style={{ fontSize: "48px", fontWeight: "900" }}
         >
           "{query || "Search"}"
         </h1>
       </div>
 
-      {loading ? (
+      {/* EMPTY STATE */}
+      {!query && (
         <p style={{ textAlign: "center" }}>
-          Loading results...
+          Please enter a search term.
         </p>
+      )}
+
+      {loading ? (
+        <p style={{ textAlign: "center" }}>Loading results...</p>
       ) : (
         <>
           {/* ARTICLES */}
           <h2 style={sectionTitleStyle}>Articles</h2>
-
           {articles.length === 0 ? (
             <p>No articles found</p>
           ) : (
@@ -193,10 +168,7 @@ export default function SearchPage() {
                   <div className="article-card">
                     <div style={{ padding: "25px" }}>
                       <h3>{article.title}</h3>
-                      <p>
-                        {article.summary ||
-                          "No summary available"}
-                      </p>
+                      <p>{article.summary || "No summary available"}</p>
                     </div>
                   </div>
                 </Link>
@@ -206,7 +178,6 @@ export default function SearchPage() {
 
           {/* MAGAZINES */}
           <h2 style={sectionTitleStyle}>Magazines</h2>
-
           {magazines.length === 0 ? (
             <p>No magazines found</p>
           ) : (
@@ -226,7 +197,6 @@ export default function SearchPage() {
                         objectFit: "cover",
                       }}
                     />
-
                     <div style={{ padding: "20px" }}>
                       <h3>{magazine.title}</h3>
                       <p>
@@ -242,7 +212,6 @@ export default function SearchPage() {
 
           {/* BLOGS */}
           <h2 style={sectionTitleStyle}>Blogs</h2>
-
           {blogs.length === 0 ? (
             <p>No blogs found</p>
           ) : (
@@ -262,13 +231,9 @@ export default function SearchPage() {
                         objectFit: "cover",
                       }}
                     />
-
                     <div style={{ padding: "20px" }}>
                       <h3>{blog.title}</h3>
-                      <p>
-                        {blog.excerpt ||
-                          "No excerpt available"}
-                      </p>
+                      <p>{blog.excerpt || "No excerpt available"}</p>
                     </div>
                   </div>
                 </Link>
@@ -278,7 +243,6 @@ export default function SearchPage() {
 
           {/* NEWS */}
           <h2 style={sectionTitleStyle}>News</h2>
-
           {news.length === 0 ? (
             <p>No news found</p>
           ) : (
@@ -298,7 +262,6 @@ export default function SearchPage() {
                         objectFit: "cover",
                       }}
                     />
-
                     <div style={{ padding: "20px" }}>
                       <h3>{item.title}</h3>
                       <p>

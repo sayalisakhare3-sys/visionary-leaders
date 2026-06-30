@@ -7,115 +7,101 @@ import {
   useState,
 } from "react";
 
-type ThemeType =
-  | "light"
-  | "dark"
-  | "corporate";
+/* 🎨 THEME TYPES */
+export type ThemeType = "light" | "dark" | "corporate";
 
+/* 🧠 CONTEXT TYPE */
 interface ThemeContextType {
   theme: ThemeType;
   setTheme: (theme: ThemeType) => void;
   toggleTheme: () => void;
 }
 
-const THEMES: ThemeType[] = [
+/* 🔁 THEME ORDER (for toggle cycle) */
+const THEME_ORDER: ThemeType[] = [
   "light",
   "dark",
   "corporate",
 ];
 
-const ThemeContext =
-  createContext<ThemeContextType>({
-    theme: "light",
-    setTheme: () => {},
-    toggleTheme: () => {},
-  });
+/* 📦 DEFAULT CONTEXT */
+const ThemeContext = createContext<ThemeContextType>({
+  theme: "light",
+  setTheme: () => {},
+  toggleTheme: () => {},
+});
 
+/* 🌐 PROVIDER */
 export const ThemeProvider = ({
   children,
 }: {
   children: React.ReactNode;
 }) => {
-  const [theme, setThemeState] =
-    useState<ThemeType>("light");
+  const [theme, setThemeState] = useState<ThemeType>("light");
+  const [mounted, setMounted] = useState(false);
 
-  const [mounted, setMounted] =
-    useState(false);
-
-  /* LOAD SAVED THEME */
+  /* ==============================
+     LOAD THEME (localStorage / system)
+  =============================== */
   useEffect(() => {
-    const savedTheme =
-      localStorage.getItem(
-        "theme"
-      ) as ThemeType | null;
+    const savedTheme = localStorage.getItem("theme") as ThemeType | null;
 
-    if (
-      savedTheme &&
-      THEMES.includes(savedTheme)
-    ) {
+    if (savedTheme && THEME_ORDER.includes(savedTheme)) {
       setThemeState(savedTheme);
     } else {
       const prefersDark =
-        window.matchMedia(
-          "(prefers-color-scheme: dark)"
-        ).matches;
+        window.matchMedia &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches;
 
-      setThemeState(
-        prefersDark
-          ? "dark"
-          : "light"
-      );
+      setThemeState(prefersDark ? "dark" : "light");
     }
 
     setMounted(true);
   }, []);
 
-  /* APPLY THEME CLASS */
+  /* ==============================
+     APPLY THEME TO BODY CLASS
+  =============================== */
   useEffect(() => {
     if (!mounted) return;
 
     const body = document.body;
 
-    // Remove old themes
-    body.classList.remove(
-      "light",
-      "dark",
-      "corporate"
-    );
+    // clean previous themes
+    body.classList.remove("light", "dark", "corporate");
 
-    // Add current theme
+    // apply new theme
     body.classList.add(theme);
 
-    // Save theme
-    localStorage.setItem(
-      "theme",
-      theme
-    );
+    // persist theme
+    localStorage.setItem("theme", theme);
   }, [theme, mounted]);
 
-  /* SET THEME */
-  const setTheme = (
-    newTheme: ThemeType
-  ) => {
-    if (
-      THEMES.includes(newTheme)
-    ) {
+  /* ==============================
+     SET THEME (manual switch)
+  =============================== */
+  const setTheme = (newTheme: ThemeType) => {
+    if (THEME_ORDER.includes(newTheme)) {
       setThemeState(newTheme);
     }
   };
 
-  /* TOGGLE LIGHT/DARK */
+  /* ==============================
+     TOGGLE LOGIC (3-theme cycle)
+  =============================== */
   const toggleTheme = () => {
-    setThemeState((prev) =>
-      prev === "light"
-        ? "dark"
-        : "light"
-    );
+    setThemeState((prev) => {
+      const currentIndex = THEME_ORDER.indexOf(prev);
+      const nextIndex = (currentIndex + 1) % THEME_ORDER.length;
+      return THEME_ORDER[nextIndex];
+    });
   };
 
-  // Prevent hydration issues
+  /* ==============================
+     PREVENT HYDRATION FLASH
+  =============================== */
   if (!mounted) {
-    return null;
+    return null; // avoids mismatch on SSR
   }
 
   return (
@@ -131,6 +117,5 @@ export const ThemeProvider = ({
   );
 };
 
-/* CUSTOM HOOK */
-export const useTheme = () =>
-  useContext(ThemeContext);
+/* 🧩 CUSTOM HOOK */
+export const useTheme = () => useContext(ThemeContext);

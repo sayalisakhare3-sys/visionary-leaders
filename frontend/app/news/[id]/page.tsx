@@ -16,13 +16,7 @@ interface News {
   createdAt?: string;
 }
 
-type Language =
-  | "en"
-  | "hi"
-  | "mr"
-  | "fr"
-  | "es"
-  | "de";
+type Language = "en" | "hi" | "mr" | "fr" | "es" | "de";
 
 export default function NewsDetailsPage() {
   const params = useParams();
@@ -32,25 +26,18 @@ export default function NewsDetailsPage() {
     : params?.id;
 
   const [news, setNews] = useState<News | null>(null);
-  const [translatedNews, setTranslatedNews] =
-    useState<News | null>(null);
+  const [translatedNews, setTranslatedNews] = useState<News | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const [aiSummary, setAiSummary] = useState("");
-  const [summaryLoading, setSummaryLoading] =
-    useState(false);
+  const [summaryLoading, setSummaryLoading] = useState(false);
 
-  const [selectedLanguage, setSelectedLanguage] =
-    useState<Language>("en");
+  const [selectedLanguage, setSelectedLanguage] = useState<Language>("en");
+  const [translating, setTranslating] = useState(false);
 
-  const [translating, setTranslating] =
-    useState(false);
-
-  const t =
-    uiTranslations[selectedLanguage] ||
-    uiTranslations.en;
+  const t = uiTranslations[selectedLanguage] || uiTranslations.en;
 
   useEffect(() => {
     if (id) fetchNews();
@@ -60,6 +47,7 @@ export default function NewsDetailsPage() {
   const fetchNews = async () => {
     try {
       setLoading(true);
+      setError("");
 
       const response = await fetch(
         `http://localhost:5000/api/news/${id}`
@@ -67,14 +55,17 @@ export default function NewsDetailsPage() {
 
       const data = await response.json();
 
-      if (data?.success) {
-        setNews(data.data);
+      // ✅ FIX: handle scheduled/unpublished news safely
+      if (!data?.success || !data?.data) {
+        setNews(null);
+        setError("This news is not available yet (it may be scheduled).");
+        return;
+      }
 
-        if (data.data.aiSummary) {
-          setAiSummary(data.data.aiSummary);
-        }
-      } else {
-        setError("News not found");
+      setNews(data.data);
+
+      if (data.data.aiSummary) {
+        setAiSummary(data.data.aiSummary);
       }
     } catch (error) {
       console.error(error);
@@ -85,18 +76,13 @@ export default function NewsDetailsPage() {
   };
 
   /* ================= SPLIT CONTENT ================= */
-  const splitIntoChunks = (
-    text: string,
-    size = 800
-  ) => {
+  const splitIntoChunks = (text: string, size = 800) => {
     if (!text) return [];
 
     const chunks = [];
-
     for (let i = 0; i < text.length; i += size) {
       chunks.push(text.slice(i, i + size));
     }
-
     return chunks;
   };
 
@@ -107,88 +93,52 @@ export default function NewsDetailsPage() {
     try {
       setTranslating(true);
 
-      const contentChunks = splitIntoChunks(
-        news.content || ""
-      );
-
+      const chunks = splitIntoChunks(news.content || "");
       let translatedContent = "";
 
-      for (const chunk of contentChunks) {
-        const response = await fetch(
-          "http://localhost:5000/api/translate",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type":
-                "application/json",
-            },
-            body: JSON.stringify({
-              content: chunk,
-              targetLang: selectedLanguage,
-            }),
-          }
-        );
-
-        const data = await response.json();
-
-        if (data.success) {
-          translatedContent +=
-            (data?.translated?.content || chunk) + " ";
-        } else {
-          translatedContent += chunk + " ";
-        }
-      }
-
-      /* translate meta separately */
-      const metaResponse = await fetch(
-        "http://localhost:5000/api/translate",
-        {
+      for (const chunk of chunks) {
+        const res = await fetch("http://localhost:5000/api/translate", {
           method: "POST",
-          headers: {
-            "Content-Type":
-              "application/json",
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            title: news.title || "",
-            description: news.category || "",
-            content: news.source || "",
+            content: chunk,
             targetLang: selectedLanguage,
           }),
-        }
-      );
+        });
 
-      const metaData =
-        await metaResponse.json();
+        const data = await res.json();
+
+        translatedContent +=
+          (data?.translated?.content || chunk) + " ";
+      }
+
+      const metaRes = await fetch("http://localhost:5000/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: news.title,
+          description: news.category,
+          content: news.source,
+          targetLang: selectedLanguage,
+        }),
+      });
+
+      const metaData = await metaRes.json();
 
       setTranslatedNews({
         ...news,
-        title:
-          metaData?.translated?.title ||
-          news.title,
-
-        category:
-          metaData?.translated?.description ||
-          news.category,
-
-        source:
-          metaData?.translated?.content ||
-          news.source,
-
-        content:
-          translatedContent.trim() ||
-          news.content,
+        title: metaData?.translated?.title || news.title,
+        category: metaData?.translated?.description || news.category,
+        source: metaData?.translated?.content || news.source,
+        content: translatedContent.trim() || news.content,
       });
     } catch (error) {
-      console.error(
-        "Translation error:",
-        error
-      );
+      console.error("Translation error:", error);
     } finally {
       setTranslating(false);
     }
   };
 
-  /* ================= RESET ================= */
   const resetTranslation = () => {
     setTranslatedNews(null);
     setSelectedLanguage("en");
@@ -205,10 +155,7 @@ export default function NewsDetailsPage() {
         "http://localhost:5000/api/ai/summarize",
         {
           method: "POST",
-          headers: {
-            "Content-Type":
-              "application/json",
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             content: news.content,
             type: "news",
@@ -229,49 +176,34 @@ export default function NewsDetailsPage() {
     }
   };
 
-  const displayNews =
-    translatedNews || news;
+  const displayNews = translatedNews || news;
 
+  /* ================= LOADING ================= */
   if (loading) {
     return (
-      <div
-        style={{
-          padding: "80px",
-          textAlign: "center",
-        }}
-      >
+      <div style={{ padding: "80px", textAlign: "center" }}>
         {t.loading}
       </div>
     );
   }
 
+  /* ================= ERROR / NOT FOUND ================= */
   if (error || !displayNews) {
     return (
-      <div
-        style={{
-          padding: "80px",
-          textAlign: "center",
-        }}
-      >
+      <div style={{ padding: "80px", textAlign: "center" }}>
         <h2>{error || "News not found"}</h2>
+        <p style={{ color: "#666", marginTop: "10px" }}>
+          This article may be scheduled or not published yet.
+        </p>
       </div>
     );
   }
 
   return (
-    <div
-      style={{
-        maxWidth: "1000px",
-        margin: "0 auto",
-        padding: "50px 20px",
-      }}
-    >
+    <div style={{ maxWidth: "1000px", margin: "0 auto", padding: "50px 20px" }}>
       {/* IMAGE */}
       <img
-        src={
-          displayNews.image ||
-          "/placeholder.jpg"
-        }
+        src={displayNews.image || "/placeholder.jpg"}
         alt={displayNews.title}
         style={{
           width: "100%",
@@ -282,26 +214,11 @@ export default function NewsDetailsPage() {
         }}
       />
 
-      {/* TRANSLATOR */}
-      <div
-        style={{
-          display: "flex",
-          gap: "12px",
-          marginBottom: "25px",
-          flexWrap: "wrap",
-        }}
-      >
+      {/* TRANSLATION */}
+      <div style={{ display: "flex", gap: "12px", marginBottom: "25px", flexWrap: "wrap" }}>
         <select
           value={selectedLanguage}
-          onChange={(e) =>
-            setSelectedLanguage(
-              e.target.value as Language
-            )
-          }
-          style={{
-            padding: "10px",
-            borderRadius: "8px",
-          }}
+          onChange={(e) => setSelectedLanguage(e.target.value as Language)}
         >
           <option value="en">English</option>
           <option value="hi">Hindi</option>
@@ -311,134 +228,41 @@ export default function NewsDetailsPage() {
           <option value="de">German</option>
         </select>
 
-        <button
-          onClick={translateNews}
-          style={{
-            background: "#2563eb",
-            color: "#fff",
-            border: "none",
-            padding: "10px 18px",
-            borderRadius: "8px",
-            cursor: "pointer",
-            fontWeight: "600",
-          }}
-        >
-          {translating
-            ? "Translating..."
-            : t.translate}
+        <button onClick={translateNews}>
+          {translating ? "Translating..." : t.translate}
         </button>
 
-        <button
-          onClick={resetTranslation}
-          style={{
-            background: "#ef4444",
-            color: "#fff",
-            border: "none",
-            padding: "10px 18px",
-            borderRadius: "8px",
-            cursor: "pointer",
-            fontWeight: "600",
-          }}
-        >
-          {t.reset}
-        </button>
+        <button onClick={resetTranslation}>{t.reset}</button>
       </div>
 
       {/* CATEGORY */}
-      <span
-        style={{
-          color: "#2563eb",
-          fontWeight: "bold",
-          textTransform: "uppercase",
-        }}
-      >
-        {displayNews.category ||
-          "General"}
+      <span style={{ color: "#2563eb", fontWeight: "bold" }}>
+        {displayNews.category || "General"}
       </span>
 
       {/* TITLE */}
-      <h1
-        style={{
-          marginTop: "15px",
-          marginBottom: "20px",
-          fontSize: "32px",
-          lineHeight: "1.3",
-        }}
-      >
-        {displayNews.title}
-      </h1>
+      <h1 style={{ marginTop: "15px" }}>{displayNews.title}</h1>
 
       {/* SOURCE */}
-      <p
-        style={{
-          color: "#666",
-          marginBottom: "25px",
-        }}
-      >
-        {t.source}:{" "}
-        {displayNews.source ||
-          "Unknown"}
+      <p style={{ color: "#666" }}>
+        {t.source}: {displayNews.source || "Unknown"}
       </p>
 
       {/* SUMMARY BUTTON */}
-      <button
-        onClick={generateSummary}
-        disabled={summaryLoading}
-        style={{
-          background: "#7c3aed",
-          color: "#fff",
-          border: "none",
-          padding: "12px 20px",
-          borderRadius: "8px",
-          cursor: "pointer",
-          fontWeight: "600",
-          marginBottom: "25px",
-        }}
-      >
-        {summaryLoading
-          ? "Generating..."
-          : t.newsSummary}
+      <button onClick={generateSummary} disabled={summaryLoading}>
+        {summaryLoading ? "Generating..." : t.newsSummary}
       </button>
 
       {/* AI SUMMARY */}
       {aiSummary && (
-        <div
-          style={{
-            background: "#f8fafc",
-            padding: "20px",
-            borderRadius: "12px",
-            marginBottom: "30px",
-            borderLeft:
-              "4px solid #7c3aed",
-          }}
-        >
-          <h3
-            style={{
-              marginBottom: "10px",
-            }}
-          >
-            AI Summary
-          </h3>
-
-          <p
-            style={{
-              lineHeight: "1.8",
-              color: "#334155",
-            }}
-          >
-            {aiSummary}
-          </p>
+        <div style={{ background: "#f8fafc", padding: "20px", marginTop: "20px" }}>
+          <h3>AI Summary</h3>
+          <p>{aiSummary}</p>
         </div>
       )}
 
       {/* CONTENT */}
-      <p
-        style={{
-          fontSize: "18px",
-          lineHeight: "1.8",
-          whiteSpace: "pre-wrap",
-        }}
-      >
+      <p style={{ whiteSpace: "pre-wrap", marginTop: "20px" }}>
         {displayNews.content}
       </p>
     </div>

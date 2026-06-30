@@ -51,10 +51,21 @@ export default function NewsAdminPage() {
     try {
       setDeletingId(id);
 
+      // FIX: get token
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        alert("Please login again");
+        return;
+      }
+
       const response = await fetch(
         `http://localhost:5000/api/news/${id}`,
         {
           method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         }
       );
 
@@ -190,7 +201,7 @@ export default function NewsAdminPage() {
                         flexWrap: "wrap",
                       }}
                     >
-                      {/* PREVIEW BUTTON */}
+                      {/* PREVIEW */}
                       {status === "scheduled" && (
                         <Link
                           href={`/admin/preview/news/${id}`}

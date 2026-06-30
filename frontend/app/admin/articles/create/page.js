@@ -19,7 +19,6 @@ export default function CreateArticlePage() {
     title: "",
     slug: "",
     summary: "",
-    authorId: "",
     categoryId: "",
     content: "",
     seoTitle: "",
@@ -51,7 +50,6 @@ export default function CreateArticlePage() {
     }));
   };
 
-  /* ================= PREVIEW (ALWAYS VISIBLE) ================= */
   const handlePreview = () => {
     if (!formData.title || !formData.summary || !formData.content) {
       alert("Fill Title, Summary and Content first");
@@ -67,11 +65,7 @@ export default function CreateArticlePage() {
         : null,
     };
 
-    localStorage.setItem(
-      "articlePreview",
-      JSON.stringify(previewData)
-    );
-
+    localStorage.setItem("articlePreview", JSON.stringify(previewData));
     window.open("/admin/preview/article", "_blank");
   };
 
@@ -89,12 +83,27 @@ export default function CreateArticlePage() {
         return;
       }
 
+      let authorId = null;
+
+      try {
+        const payload = JSON.parse(atob(token.split(".")[1]));
+        authorId = payload.id || payload.userId;
+      } catch (err) {
+        console.error("Token decode error:", err);
+      }
+
+      if (!authorId) {
+        alert("Invalid user session. Please login again.");
+        router.push("/login");
+        return;
+      }
+
       const articleData = new FormData();
 
       articleData.append("title", formData.title);
       articleData.append("slug", formData.slug);
       articleData.append("summary", formData.summary);
-      articleData.append("authorId", formData.authorId);
+      articleData.append("authorId", authorId);
       articleData.append("categoryId", formData.categoryId);
       articleData.append("content", formData.content);
       articleData.append("seoTitle", formData.seoTitle);
@@ -111,8 +120,10 @@ export default function CreateArticlePage() {
         )
       );
 
-      articleData.append("status", status);
+      // IMPORTANT: ALWAYS uppercase status
+      articleData.append("status", status.toUpperCase());
 
+      // IMPORTANT: send only valid scheduled date
       if (status === "SCHEDULED" && scheduledPublishDate) {
         articleData.append(
           "scheduledPublishDate",
@@ -178,15 +189,6 @@ export default function CreateArticlePage() {
           value={formData.summary}
           onChange={handleChange}
           className="admin-textarea"
-          required
-        />
-
-        <label>Author ID</label>
-        <input
-          name="authorId"
-          value={formData.authorId}
-          onChange={handleChange}
-          className="admin-input"
           required
         />
 
@@ -274,14 +276,7 @@ export default function CreateArticlePage() {
           </>
         )}
 
-        {/* BUTTONS */}
-        <div
-          style={{
-            display: "flex",
-            gap: "12px",
-            marginTop: "20px",
-          }}
-        >
+        <div style={{ display: "flex", gap: "12px", marginTop: "20px" }}>
           <button
             type="submit"
             disabled={loading}
@@ -290,7 +285,6 @@ export default function CreateArticlePage() {
             {loading ? "Creating..." : "Create Article"}
           </button>
 
-          {/* ✅ ALWAYS VISIBLE PREVIEW */}
           <button
             type="button"
             onClick={handlePreview}

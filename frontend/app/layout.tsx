@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 
 import "./globals.css";
 import { ThemeProvider } from "../context/ThemeContext";
+import ThemeWrapper from "./theme-wrapper";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -20,47 +21,8 @@ export const metadata: Metadata = {
     default: "Visionary Leaders",
     template: "%s | Visionary Leaders",
   },
-
   description:
     "Visionary Leaders Magazine — Discover inspiring entrepreneurs, startup founders, global innovators, business leaders, and technology pioneers shaping the future.",
-
-  keywords: [
-    "Visionary Leaders",
-    "Magazine",
-    "Business",
-    "Leadership",
-    "Innovation",
-    "Startups",
-    "Technology",
-    "Entrepreneurs",
-    "Global Business",
-    "CEO Interviews",
-    "Future Trends",
-  ],
-
-  authors: [
-    {
-      name: "Visionary Leaders Editorial Team",
-    },
-  ],
-
-  creator: "Visionary Leaders",
-
-  openGraph: {
-    title: "Visionary Leaders",
-    description:
-      "Global magazine covering leadership, innovation, startups, business intelligence, and future-defining entrepreneurs.",
-    type: "website",
-    locale: "en_US",
-    siteName: "Visionary Leaders",
-  },
-
-  twitter: {
-    card: "summary_large_image",
-    title: "Visionary Leaders",
-    description:
-      "Leadership stories, startup insights, innovation breakthroughs, and global business intelligence.",
-  },
 };
 
 /* ================= ROOT LAYOUT ================= */
@@ -75,14 +37,9 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable}`}
     >
-      <head>
-        {/* Mobile responsiveness fix (important for SEO + UI) */}
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-      </head>
-
-      <body className="app-body">
+      <body>
         <ThemeProvider>
-          <main className="app-wrapper">{children}</main>
+          <ThemeWrapper>{children}</ThemeWrapper>
         </ThemeProvider>
       </body>
     </html>

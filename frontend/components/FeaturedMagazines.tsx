@@ -21,10 +21,12 @@ interface Magazine {
 
 type Props = {
   category?: string;
+  limit?: number;
 };
 
 export default function FeaturedMagazines({
   category = "All",
+  limit = 6,
 }: Props) {
   const [magazines, setMagazines] = useState<Magazine[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,7 +34,7 @@ export default function FeaturedMagazines({
 
   useEffect(() => {
     fetchMagazines();
-  }, [category]);
+  }, [category, limit]);
 
   const fetchMagazines = async () => {
     try {
@@ -55,7 +57,11 @@ export default function FeaturedMagazines({
       const data = await response.json();
 
       if (data.success) {
-        setMagazines((data.data || []).slice(0, 6));
+        const allMagazines = data.data || [];
+
+        setMagazines(
+          limit ? allMagazines.slice(0, limit) : allMagazines
+        );
       } else {
         setMagazines([]);
       }
@@ -71,47 +77,19 @@ export default function FeaturedMagazines({
   return (
     <section
       style={{
-        padding: "80px 20px",
+        padding: "20px 0",
         maxWidth: "1400px",
         margin: "0 auto",
       }}
     >
-      {/* HEADER */}
+      {/* VIEW ALL BUTTON */}
       <div
         style={{
           display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "40px",
-          flexWrap: "wrap",
-          gap: "20px",
+          justifyContent: "flex-end",
+          marginBottom: "30px",
         }}
       >
-        <div>
-          <h2
-            style={{
-              fontSize: "2.5rem",
-              marginBottom: "12px",
-            }}
-          >
-            Featured{" "}
-            <span className="gradient-text">
-              Magazines
-            </span>
-          </h2>
-
-          <p
-            style={{
-              maxWidth: "650px",
-              color: "var(--muted)",
-            }}
-          >
-            Explore premium editions featuring leadership,
-            business growth, startups, technology and
-            future trends.
-          </p>
-        </div>
-
         <Link
           href="/magazines"
           style={{
@@ -138,7 +116,7 @@ export default function FeaturedMagazines({
             gap: "28px",
           }}
         >
-          {[...Array(3)].map((_, i) => (
+          {[...Array(limit)].map((_, i) => (
             <div
               key={i}
               style={{
@@ -169,51 +147,47 @@ export default function FeaturedMagazines({
       )}
 
       {/* EMPTY */}
-      {!loading &&
-        !error &&
-        magazines.length === 0 && (
-          <div
+      {!loading && !error && magazines.length === 0 && (
+        <div
+          style={{
+            textAlign: "center",
+            padding: "80px 20px",
+            border: "1px dashed var(--border)",
+            borderRadius: "20px",
+            background: "var(--card)",
+          }}
+        >
+          <h3>No magazines found</h3>
+
+          <p
             style={{
-              textAlign: "center",
-              padding: "80px 20px",
-              border: "1px dashed var(--border)",
-              borderRadius: "20px",
-              background: "var(--card)",
+              marginTop: "10px",
+              color: "var(--muted)",
             }}
           >
-            <h3>No magazines found</h3>
-
-            <p
-              style={{
-                marginTop: "10px",
-                color: "var(--muted)",
-              }}
-            >
-              This category has no featured magazines yet.
-            </p>
-          </div>
-        )}
+            This category has no featured magazines yet.
+          </p>
+        </div>
+      )}
 
       {/* GRID */}
-      {!loading &&
-        !error &&
-        magazines.length > 0 && (
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns:
-                "repeat(auto-fit,minmax(280px,1fr))",
-              gap: "28px",
-            }}
-          >
-            {magazines.map((magazine) => (
-              <MagazineCard
-                key={magazine.id}
-                magazine={magazine}
-              />
-            ))}
-          </div>
-        )}
+      {!loading && !error && magazines.length > 0 && (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns:
+              "repeat(auto-fit,minmax(280px,1fr))",
+            gap: "28px",
+          }}
+        >
+          {magazines.map((magazine) => (
+            <MagazineCard
+              key={magazine.id}
+              magazine={magazine}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

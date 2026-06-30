@@ -8,7 +8,12 @@ export default function EditNewsPage() {
   const params = useParams();
   const router = useRouter();
 
-  const id = params?.id;
+  const id =
+    typeof params?.id === "string"
+      ? params.id
+      : Array.isArray(params?.id)
+      ? params.id[0]
+      : "";
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -62,7 +67,9 @@ export default function EditNewsPage() {
           );
         }
       } else {
-        throw new Error(data?.message || "News not found");
+        throw new Error(
+          data?.message || "News not found"
+        );
       }
     } catch (error) {
       console.error("Fetch news error:", error);
@@ -89,6 +96,14 @@ export default function EditNewsPage() {
     try {
       setSaving(true);
 
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        alert("Please login again");
+        router.push("/login");
+        return;
+      }
+
       const payload = {
         ...formData,
       };
@@ -98,7 +113,9 @@ export default function EditNewsPage() {
         scheduledPublishDate
       ) {
         payload.scheduledPublishDate =
-          new Date(scheduledPublishDate).toISOString();
+          new Date(
+            scheduledPublishDate
+          ).toISOString();
       } else {
         payload.scheduledPublishDate = null;
       }
@@ -106,19 +123,29 @@ export default function EditNewsPage() {
       const data = await api(`/news/${id}`, {
         method: "PUT",
         body: JSON.stringify(payload),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
       });
 
       if (!data?.success) {
         throw new Error(
-          data?.message || "Failed to update news"
+          data?.message ||
+            "Failed to update news"
         );
       }
 
       alert("News updated successfully ✔");
       router.push("/admin/news");
     } catch (error) {
-      console.error("Update news error:", error);
-      alert(error.message || "Failed to update news");
+      console.error(
+        "Update news error:",
+        error
+      );
+      alert(
+        error.message || "Failed to update news"
+      );
     } finally {
       setSaving(false);
     }
@@ -126,7 +153,10 @@ export default function EditNewsPage() {
 
   /* ================= PREVIEW ================= */
   const handlePreview = () => {
-    window.open(`/preview/news/${id}`, "_blank");
+    window.open(
+      `/admin/preview/news/${id}`,
+      "_blank"
+    );
   };
 
   /* ================= LOADING ================= */
@@ -230,8 +260,12 @@ export default function EditNewsPage() {
           style={inputStyle}
         >
           <option value="draft">Draft</option>
-          <option value="scheduled">Scheduled</option>
-          <option value="published">Published</option>
+          <option value="scheduled">
+            Scheduled
+          </option>
+          <option value="published">
+            Published
+          </option>
         </select>
 
         {/* SCHEDULE DATE */}
@@ -241,7 +275,9 @@ export default function EditNewsPage() {
               type="datetime-local"
               value={scheduledPublishDate}
               onChange={(e) =>
-                setScheduledPublishDate(e.target.value)
+                setScheduledPublishDate(
+                  e.target.value
+                )
               }
               style={inputStyle}
               required
@@ -262,7 +298,9 @@ export default function EditNewsPage() {
           disabled={saving}
           style={buttonStyle}
         >
-          {saving ? "Updating..." : "Update News"}
+          {saving
+            ? "Updating..."
+            : "Update News"}
         </button>
       </form>
     </div>

@@ -2,52 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-
-export default function NewsPreviewPage() {
-  const { id } = useParams();
-  const [news, setNews] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetchNews();
-  }, [id]);
-
-  const fetchNews = async () => {
-    try {
-      const res = await fetch(`http://localhost:5000/api/news/${id}`);
-      const data = await res.json();
-      setNews(data?.data || null);
-    } catch {
-      setNews(null);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (loading) return <div className="admin-card">Loading preview...</div>;
-  if (!news) return <div className="empty-state">News not found</div>;
-
-  return (
-    <div className="admin-card">
-      <h1>{news.title}</h1>
-      <p style={{ color: "#64748b" }}>{news.summary}</p>
-
-      <hr />
-
-      <p style={{ lineHeight: "1.8" }}>
-        {news.content}
-      </p>
-    </div>
-  );
-}"use client";
-
-import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
 import { api } from "@/utils/api";
 import { safeText } from "@/utils/normalize";
 
 export default function NewsPreviewPage() {
-  const { id } = useParams();
+  const params = useParams();
+  const id = params?.id;
 
   const [news, setNews] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -126,7 +86,11 @@ export default function NewsPreviewPage() {
       {/* IMAGE */}
       {news.image && (
         <img
-          src={news.image}
+          src={
+            news.image.startsWith("http")
+              ? news.image
+              : `http://localhost:5000${news.image}`
+          }
           alt={news.title}
           style={{
             width: "100%",

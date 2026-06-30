@@ -21,7 +21,23 @@ const createArticle = async (req, res) => {
     if (!title || !slug || !categoryId || !authorId) {
       return res.status(400).json({
         success: false,
-        message: "Title, slug, categoryId and authorId are required",
+        message:
+          "Title, slug, categoryId and authorId are required",
+      });
+    }
+
+    const authorExists = await prisma.user.findUnique({
+      where: { id: Number(authorId) },
+    });
+
+    const categoryExists = await prisma.category.findUnique({
+      where: { id: Number(categoryId) },
+    });
+
+    if (!authorExists || !categoryExists) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid author or category",
       });
     }
 
@@ -36,14 +52,14 @@ const createArticle = async (req, res) => {
     let publishDate = null;
     let finalScheduledDate = null;
 
-    if (status === "published") {
+    /* PUBLISHED */
+    if (status?.toLowerCase() === "published") {
       finalStatus = "PUBLISHED";
       publishDate = new Date();
     }
 
-    if (status === "scheduled") {
-      finalStatus = "SCHEDULED";
-
+    /* SCHEDULED */
+    if (status?.toLowerCase() === "scheduled") {
       if (!scheduledPublishDate) {
         return res.status(400).json({
           success: false,
@@ -51,7 +67,20 @@ const createArticle = async (req, res) => {
         });
       }
 
-      finalScheduledDate = new Date(scheduledPublishDate);
+      const scheduledDate = new Date(
+        scheduledPublishDate
+      );
+
+      if (scheduledDate <= new Date()) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Scheduled date must be in future",
+        });
+      }
+
+      finalStatus = "SCHEDULED";
+      finalScheduledDate = scheduledDate;
     }
 
     const article = await prisma.article.create({
@@ -64,9 +93,12 @@ const createArticle = async (req, res) => {
         seoDescription: seoDescription || "",
         tags: parsedTags,
         status: finalStatus,
-        featured: featured === "true" || featured === true,
+        featured:
+          featured === "true" ||
+          featured === true,
         publishDate,
-        scheduledPublishDate: finalScheduledDate,
+        scheduledPublishDate:
+          finalScheduledDate,
         featuredImage: req.file
           ? `/uploads/articles/${req.file.filename}`
           : "/placeholder.jpg",
@@ -79,75 +111,113 @@ const createArticle = async (req, res) => {
       },
     });
 
-    return res.status(201).json({
+    res.status(201).json({
       success: true,
       data: article,
     });
   } catch (error) {
-    console.error("CREATE ARTICLE ERROR:", error);
+    console.error(
+      "CREATE ARTICLE ERROR:",
+      error
+    );
 
-    return res.status(500).json({
+    res.status(500).json({
       success: false,
       message: error.message,
     });
   }
 };
 
-/* ================= GET ALL ARTICLES ================= */
+/* ================= GET ALL ARTICLES (PUBLIC) ================= */
 const getArticles = async (req, res) => {
   try {
-    const articles = await prisma.article.findMany({
-      include: {
-        category: true,
-        author: true,
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
+    const { search } = req.query;
 
-    return res.status(200).json({
+    const articles =
+      await prisma.article.findMany({
+        where: {
+          status: "PUBLISHED",
+          publishDate: {
+            not: null,
+            lte: new Date(),
+          },
+
+          ...(search && {
+            OR: [
+              {
+                title: {
+                  contains: search,
+                  mode: "insensitive",
+                },
+              },
+              {
+                summary: {
+                  contains: search,
+                  mode: "insensitive",
+                },
+              },
+            ],
+          }),
+        },
+        include: {
+          category: true,
+          author: true,
+        },
+        orderBy: {
+          publishDate: "desc",
+        },
+      });
+
+    res.json({
       success: true,
       data: articles,
     });
   } catch (error) {
-    console.error("GET ARTICLES ERROR:", error);
+    console.error(
+      "GET ARTICLES ERROR:",
+      error
+    );
 
-    return res.status(500).json({
+    res.status(500).json({
       success: false,
       message: error.message,
     });
   }
 };
 
-/* ================= GET SINGLE ARTICLE ================= */
-const getArticleById = async (req, res) => {
+/* ================= GET SINGLE ARTICLE (PUBLIC) ================= */
+const getArticleById = async (
+  req,
+  res
+) => {
   try {
-    const article = await prisma.article.findUnique({
-      where: {
-        id: Number(req.params.id),
-      },
-      include: {
-        category: true,
-        author: true,
-      },
-    });
-
-    if (!article) {
-      return res.status(404).json({
-        success: false,
-        message: "Article not found",
+    const article =
+      await prisma.article.findFirst({
+        where: {
+          id: Number(req.params.id),
+          status: "PUBLISHED",
+          publishDate: {
+            not: null,
+            lte: new Date(),
+          },
+        },
+        include: {
+          category: true,
+          author: true,
+        },
       });
-    }
 
-    return res.status(200).json({
+    res.json({
       success: true,
       data: article,
     });
   } catch (error) {
-    console.error("GET ARTICLE ERROR:", error);
+    console.error(
+      "GET ARTICLE ERROR:",
+      error
+    );
 
-    return res.status(500).json({
+    res.status(500).json({
       success: false,
       message: error.message,
     });
@@ -155,64 +225,71 @@ const getArticleById = async (req, res) => {
 };
 
 /* ================= PREVIEW ARTICLE ================= */
-const getPreviewArticle = async (req, res) => {
+const getPreviewArticle = async (
+  req,
+  res
+) => {
   try {
-    const article = await prisma.article.findFirst({
-      where: {
-        id: Number(req.params.id),
-        status: "SCHEDULED",
-      },
-      include: {
-        category: true,
-        author: true,
-      },
-    });
-
-    if (!article) {
-      return res.status(404).json({
-        success: false,
-        message: "Scheduled article not found",
+    const article =
+      await prisma.article.findFirst({
+        where: {
+          id: Number(req.params.id),
+          status: "SCHEDULED",
+        },
+        include: {
+          category: true,
+          author: true,
+        },
       });
-    }
 
-    return res.status(200).json({
+    res.json({
       success: true,
       data: article,
     });
   } catch (error) {
-    console.error("PREVIEW ARTICLE ERROR:", error);
+    console.error(
+      "PREVIEW ARTICLE ERROR:",
+      error
+    );
 
-    return res.status(500).json({
+    res.status(500).json({
       success: false,
       message: error.message,
     });
   }
 };
 
-/* ================= GET SCHEDULED ARTICLES ================= */
-const getScheduledArticles = async (req, res) => {
+/* ================= GET SCHEDULED ARTICLES (ADMIN) ================= */
+const getScheduledArticles = async (
+  req,
+  res
+) => {
   try {
-    const articles = await prisma.article.findMany({
-      where: {
-        status: "SCHEDULED",
-      },
-      include: {
-        category: true,
-        author: true,
-      },
-      orderBy: {
-        scheduledPublishDate: "asc",
-      },
-    });
+    const articles =
+      await prisma.article.findMany({
+        where: {
+          status: "SCHEDULED",
+        },
+        include: {
+          category: true,
+          author: true,
+        },
+        orderBy: {
+          scheduledPublishDate: "asc",
+        },
+      });
 
-    return res.status(200).json({
+    res.status(200).json({
       success: true,
       data: articles,
     });
   } catch (error) {
-    console.error("GET SCHEDULED ARTICLES ERROR:", error);
+    console.error(
+      "GET SCHEDULED ARTICLES ERROR:",
+      error
+    );
 
-    return res.status(500).json({
+    res.status(500).json({
       success: false,
       message: error.message,
     });
@@ -220,7 +297,10 @@ const getScheduledArticles = async (req, res) => {
 };
 
 /* ================= UPDATE ARTICLE ================= */
-const updateArticle = async (req, res) => {
+const updateArticle = async (
+  req,
+  res
+) => {
   try {
     const id = Number(req.params.id);
     const data = { ...req.body };
@@ -238,53 +318,93 @@ const updateArticle = async (req, res) => {
     }
 
     if (data.categoryId) {
-      data.categoryId = Number(data.categoryId);
+      data.categoryId = Number(
+        data.categoryId
+      );
     }
 
     if (data.authorId) {
-      data.authorId = Number(data.authorId);
+      data.authorId = Number(
+        data.authorId
+      );
     }
 
-    if (data.status === "published") {
-      data.status = "PUBLISHED";
-      data.publishDate = new Date();
-      data.scheduledPublishDate = null;
+    if (
+      typeof data.featured === "string"
+    ) {
+      data.featured =
+        data.featured === "true";
     }
 
-    if (data.status === "scheduled") {
-      data.status = "SCHEDULED";
-      data.publishDate = null;
-
-      if (data.scheduledPublishDate) {
-        data.scheduledPublishDate = new Date(
-          data.scheduledPublishDate
-        );
-      }
-    }
-
-    if (data.status === "draft") {
+    /* DRAFT */
+    if (data.status?.toLowerCase() === "draft") {
       data.status = "DRAFT";
       data.publishDate = null;
       data.scheduledPublishDate = null;
     }
 
-    const article = await prisma.article.update({
-      where: { id },
-      data,
-      include: {
-        category: true,
-        author: true,
-      },
-    });
+    /* PUBLISHED */
+    if (
+      data.status?.toLowerCase() ===
+      "published"
+    ) {
+      data.status = "PUBLISHED";
+      data.publishDate = new Date();
+      data.scheduledPublishDate = null;
+    }
 
-    return res.status(200).json({
+    /* SCHEDULED */
+    if (
+      data.status?.toLowerCase() ===
+      "scheduled"
+    ) {
+      if (!data.scheduledPublishDate) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Scheduled publish date required",
+        });
+      }
+
+      const scheduledDate = new Date(
+        data.scheduledPublishDate
+      );
+
+      if (scheduledDate <= new Date()) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Scheduled date must be in future",
+        });
+      }
+
+      data.status = "SCHEDULED";
+      data.publishDate = null;
+      data.scheduledPublishDate =
+        scheduledDate;
+    }
+
+    const article =
+      await prisma.article.update({
+        where: { id },
+        data,
+        include: {
+          category: true,
+          author: true,
+        },
+      });
+
+    res.json({
       success: true,
       data: article,
     });
   } catch (error) {
-    console.error("UPDATE ARTICLE ERROR:", error);
+    console.error(
+      "UPDATE ARTICLE ERROR:",
+      error
+    );
 
-    return res.status(500).json({
+    res.status(500).json({
       success: false,
       message: error.message,
     });
@@ -292,7 +412,10 @@ const updateArticle = async (req, res) => {
 };
 
 /* ================= DELETE ARTICLE ================= */
-const deleteArticle = async (req, res) => {
+const deleteArticle = async (
+  req,
+  res
+) => {
   try {
     await prisma.article.delete({
       where: {
@@ -300,14 +423,18 @@ const deleteArticle = async (req, res) => {
       },
     });
 
-    return res.status(200).json({
+    res.json({
       success: true,
-      message: "Article deleted successfully",
+      message:
+        "Article deleted successfully",
     });
   } catch (error) {
-    console.error("DELETE ARTICLE ERROR:", error);
+    console.error(
+      "DELETE ARTICLE ERROR:",
+      error
+    );
 
-    return res.status(500).json({
+    res.status(500).json({
       success: false,
       message: error.message,
     });
@@ -315,27 +442,34 @@ const deleteArticle = async (req, res) => {
 };
 
 /* ================= PUBLISH NOW ================= */
-const publishArticleNow = async (req, res) => {
+const publishArticleNow = async (
+  req,
+  res
+) => {
   try {
-    const article = await prisma.article.update({
-      where: {
-        id: Number(req.params.id),
-      },
-      data: {
-        status: "PUBLISHED",
-        publishDate: new Date(),
-        scheduledPublishDate: null,
-      },
-    });
+    const article =
+      await prisma.article.update({
+        where: {
+          id: Number(req.params.id),
+        },
+        data: {
+          status: "PUBLISHED",
+          publishDate: new Date(),
+          scheduledPublishDate: null,
+        },
+      });
 
-    return res.status(200).json({
+    res.json({
       success: true,
       data: article,
     });
   } catch (error) {
-    console.error("PUBLISH ARTICLE ERROR:", error);
+    console.error(
+      "PUBLISH ARTICLE ERROR:",
+      error
+    );
 
-    return res.status(500).json({
+    res.status(500).json({
       success: false,
       message: error.message,
     });
@@ -343,25 +477,32 @@ const publishArticleNow = async (req, res) => {
 };
 
 /* ================= ARCHIVE ARTICLE ================= */
-const archiveArticle = async (req, res) => {
+const archiveArticle = async (
+  req,
+  res
+) => {
   try {
-    const article = await prisma.article.update({
-      where: {
-        id: Number(req.params.id),
-      },
-      data: {
-        status: "ARCHIVED",
-      },
-    });
+    const article =
+      await prisma.article.update({
+        where: {
+          id: Number(req.params.id),
+        },
+        data: {
+          status: "ARCHIVED",
+        },
+      });
 
-    return res.status(200).json({
+    res.json({
       success: true,
       data: article,
     });
   } catch (error) {
-    console.error("ARCHIVE ARTICLE ERROR:", error);
+    console.error(
+      "ARCHIVE ARTICLE ERROR:",
+      error
+    );
 
-    return res.status(500).json({
+    res.status(500).json({
       success: false,
       message: error.message,
     });
@@ -373,9 +514,9 @@ module.exports = {
   getArticles,
   getArticleById,
   getPreviewArticle,
+  getScheduledArticles,
   updateArticle,
   deleteArticle,
-  getScheduledArticles,
   publishArticleNow,
   archiveArticle,
 };

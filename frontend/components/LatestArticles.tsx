@@ -11,14 +11,20 @@ type Article = {
   author?: string | { name: string };
 };
 
-export default function LatestArticles() {
+type Props = {
+  limit?: number;
+};
+
+export default function LatestArticles({
+  limit = 6,
+}: Props) {
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchArticles();
-  }, []);
+  }, [limit]);
 
   const fetchArticles = async () => {
     try {
@@ -41,7 +47,11 @@ export default function LatestArticles() {
         ? data
         : [];
 
-      setArticles(fetchedArticles.slice(0, 3));
+      setArticles(
+        limit
+          ? fetchedArticles.slice(0, limit)
+          : fetchedArticles
+      );
     } catch (err) {
       console.error("Article Fetch Error:", err);
       setError("Unable to load articles");
@@ -54,51 +64,31 @@ export default function LatestArticles() {
   return (
     <section
       style={{
-        padding: "100px 30px",
+        padding: "20px 0",
       }}
     >
-      {/* HEADER */}
+      {/* VIEW ALL */}
       <div
         style={{
-          textAlign: "center",
-          marginBottom: "60px",
+          display: "flex",
+          justifyContent: "flex-end",
+          marginBottom: "30px",
         }}
       >
-        <p
+        <Link
+          href="/articles"
           style={{
-            color: "var(--primary)",
-            fontWeight: 700,
-            letterSpacing: "2px",
-            marginBottom: "12px",
-            textTransform: "uppercase",
+            padding: "12px 22px",
+            border: "1px solid var(--border)",
+            borderRadius: "12px",
+            fontWeight: 600,
+            background: "var(--card)",
+            textDecoration: "none",
+            color: "var(--text)",
           }}
         >
-          Editorial Insights
-        </p>
-
-        <h2
-          className="gradient-text"
-          style={{
-            fontSize: "44px",
-            fontWeight: 800,
-          }}
-        >
-          Latest Articles
-        </h2>
-
-        <p
-          style={{
-            maxWidth: "700px",
-            margin: "0 auto",
-            fontSize: "17px",
-            lineHeight: "1.8",
-            color: "var(--muted)",
-          }}
-        >
-          Explore expert opinions, business intelligence,
-          leadership stories, and deep analysis shaping
-          the future.
-        </p>
+          View All →
+        </Link>
       </div>
 
       {/* LOADING */}
@@ -182,7 +172,8 @@ export default function LatestArticles() {
                       padding: "30px",
                       borderRadius: "22px",
                       background: "var(--card)",
-                      border: "1px solid var(--border)",
+                      border:
+                        "1px solid var(--border)",
                       boxShadow: "var(--shadow-sm)",
                       height: "100%",
                       display: "flex",
@@ -190,7 +181,6 @@ export default function LatestArticles() {
                       justifyContent: "space-between",
                     }}
                   >
-                    {/* TOP */}
                     <div>
                       <div
                         style={{
@@ -206,10 +196,11 @@ export default function LatestArticles() {
                             fontSize: "13px",
                             fontWeight: 700,
                             color: "var(--primary)",
-                            textTransform: "uppercase",
+                            textTransform:
+                              "uppercase",
                           }}
                         >
-                          Feature #{index + 1}
+                          Article #{index + 1}
                         </span>
 
                         <span
@@ -227,20 +218,17 @@ export default function LatestArticles() {
                         </span>
                       </div>
 
-                      {/* TITLE */}
                       <h3
                         style={{
                           fontSize: "24px",
                           fontWeight: 700,
                           marginBottom: "16px",
                           lineHeight: "1.4",
-                          color: "var(--text)",
                         }}
                       >
                         {article.title || "Untitled"}
                       </h3>
 
-                      {/* SUMMARY */}
                       <p
                         style={{
                           lineHeight: "1.8",
@@ -253,7 +241,6 @@ export default function LatestArticles() {
                       </p>
                     </div>
 
-                    {/* AUTHOR + CTA */}
                     <div>
                       <div
                         style={{
@@ -277,7 +264,6 @@ export default function LatestArticles() {
                           <p
                             style={{
                               fontWeight: 700,
-                              color: "var(--text)",
                             }}
                           >
                             {authorName}

@@ -76,10 +76,7 @@ export default function Navbar() {
     document.addEventListener("mousedown", handleClickOutside);
 
     return () =>
-      document.removeEventListener(
-        "mousedown",
-        handleClickOutside
-      );
+      document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   return (
@@ -206,8 +203,7 @@ export default function Navbar() {
                   borderRadius: "14px",
                   minWidth: "240px",
                   overflow: "hidden",
-                  boxShadow:
-                    "0 20px 40px rgba(0,0,0,0.18)",
+                  boxShadow: "0 20px 40px rgba(0,0,0,0.18)",
                   border: "1px solid rgba(255,255,255,0.08)",
                   zIndex: 2000,
                 }}
@@ -218,9 +214,7 @@ export default function Navbar() {
                     href={`/magazines?category=${encodeURIComponent(
                       cat
                     )}`}
-                    onClick={() =>
-                      setShowCategories(false)
-                    }
+                    onClick={() => setShowCategories(false)}
                     style={{
                       display: "block",
                       padding: "14px 18px",
@@ -228,8 +222,7 @@ export default function Navbar() {
                       textDecoration: "none",
                       fontSize: "14px",
                       fontWeight: 500,
-                      borderBottom:
-                        "1px solid rgba(255,255,255,0.05)",
+                      borderBottom: "1px solid rgba(255,255,255,0.05)",
                     }}
                   >
                     {cat}
@@ -240,7 +233,7 @@ export default function Navbar() {
           </div>
         </div>
 
-        {/* SEARCH */}
+        {/* SEARCH (RESTORED ORIGINAL) */}
         <div
           style={{
             display: "flex",
@@ -256,9 +249,7 @@ export default function Navbar() {
             type="text"
             placeholder="Search..."
             value={search}
-            onChange={(e) =>
-              setSearch(e.target.value)
-            }
+            onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) =>
               e.key === "Enter" && handleSearch()
             }
@@ -316,10 +307,9 @@ export default function Navbar() {
 
         {/* SUBSCRIBE */}
         <Link
-          href="/subscribers"
+          href="/#newsletter"
           style={{
-            background:
-              "linear-gradient(90deg,#2563eb,#7c3aed)",
+            background: "linear-gradient(90deg,#2563eb,#7c3aed)",
             color: "#fff",
             padding: "10px 18px",
             borderRadius: "10px",

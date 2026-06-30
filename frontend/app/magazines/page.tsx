@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams, useRouter } from "next/navigation";
 import "./../../styles/pages.css";
 import "@/styles/magazines.css";
 
@@ -29,8 +30,13 @@ type Magazine = {
 };
 
 export default function MagazinesPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const urlCategory = searchParams.get("category") || "All";
+
   const [categories, setCategories] = useState<Category[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [selectedCategory, setSelectedCategory] = useState(urlCategory);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [magazines, setMagazines] = useState<Magazine[]>([]);
   const [loading, setLoading] = useState(false);
@@ -38,9 +44,7 @@ export default function MagazinesPage() {
   /* IMAGE URL FIX */
   const getImageUrl = (image?: string) => {
     if (!image) return "/default-magazine.jpg";
-
     if (image.startsWith("http")) return image;
-
     return `http://localhost:5000${image}`;
   };
 
@@ -58,15 +62,15 @@ export default function MagazinesPage() {
     }
   };
 
-  /* FETCH MAGAZINES WITH CATEGORY FILTER */
-  const fetchMagazines = async () => {
+  /* FETCH MAGAZINES */
+  const fetchMagazines = async (category: string) => {
     try {
       setLoading(true);
 
       let url = "http://localhost:5000/api/magazines";
 
-      if (selectedCategory !== "All") {
-        url += `?category=${encodeURIComponent(selectedCategory)}`;
+      if (category && category !== "All") {
+        url += `?category=${encodeURIComponent(category)}`;
       }
 
       const res = await fetch(url);
@@ -85,13 +89,30 @@ export default function MagazinesPage() {
     }
   };
 
+  /* INIT CATEGORIES */
   useEffect(() => {
     fetchCategories();
   }, []);
 
+  /* INIT FROM URL */
   useEffect(() => {
-    fetchMagazines();
-  }, [selectedCategory]);
+    setSelectedCategory(urlCategory);
+    fetchMagazines(urlCategory);
+  }, [urlCategory]);
+
+  /* HANDLE CATEGORY CHANGE */
+  const handleCategoryChange = (cat: string) => {
+    setDropdownOpen(false);
+
+    setSelectedCategory(cat);
+
+    // update URL (VERY IMPORTANT FIX)
+    if (cat === "All") {
+      router.push("/magazines");
+    } else {
+      router.push(`/magazines?category=${encodeURIComponent(cat)}`);
+    }
+  };
 
   return (
     <>
@@ -122,22 +143,14 @@ export default function MagazinesPage() {
 
         {dropdownOpen && (
           <div className="category-dropdown-menu">
-            <div
-              onClick={() => {
-                setSelectedCategory("All");
-                setDropdownOpen(false);
-              }}
-            >
+            <div onClick={() => handleCategoryChange("All")}>
               All
             </div>
 
             {categories.map((cat) => (
               <div
                 key={cat.id}
-                onClick={() => {
-                  setSelectedCategory(cat.name);
-                  setDropdownOpen(false);
-                }}
+                onClick={() => handleCategoryChange(cat.name)}
               >
                 {cat.name}
               </div>
@@ -180,13 +193,7 @@ export default function MagazinesPage() {
                 }}
               >
                 {/* IMAGE */}
-                <div
-                  style={{
-                    height: "280px",
-                    overflow: "hidden",
-                    position: "relative",
-                  }}
-                >
+                <div style={{ height: "280px", overflow: "hidden" }}>
                   <img
                     src={getImageUrl(mag.coverImage)}
                     alt={mag.title}
@@ -236,25 +243,11 @@ export default function MagazinesPage() {
                     {mag.category?.name || "Magazine"}
                   </span>
 
-                  <h3
-                    style={{
-                      fontSize: "20px",
-                      marginTop: "10px",
-                      marginBottom: "10px",
-                      lineHeight: "1.4",
-                    }}
-                  >
+                  <h3 style={{ fontSize: "20px", marginTop: "10px" }}>
                     {mag.title}
                   </h3>
 
-                  <p
-                    style={{
-                      fontSize: "14px",
-                      color: "#64748b",
-                      lineHeight: "1.7",
-                      marginBottom: "15px",
-                    }}
-                  >
+                  <p style={{ fontSize: "14px", color: "#64748b" }}>
                     {mag.description?.slice(0, 90) ||
                       "No description available"}
                   </p>
@@ -262,7 +255,7 @@ export default function MagazinesPage() {
                   <Link
                     href={`/magazines/${mag.id}/read`}
                     style={{
-                      display: "inline-block",
+                      marginTop: "auto",
                       padding: "12px 16px",
                       background:
                         "linear-gradient(90deg,#2563eb,#7c3aed)",
@@ -271,7 +264,6 @@ export default function MagazinesPage() {
                       fontWeight: 700,
                       textAlign: "center",
                       textDecoration: "none",
-                      marginTop: "auto",
                     }}
                   >
                     📖 Read Magazine

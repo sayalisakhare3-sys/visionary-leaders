@@ -12,65 +12,54 @@ router.get("/", async (req, res) => {
 
     const grouped = {};
 
-    ratings.forEach((rating) => {
+    for (const rating of ratings) {
       const magId = rating.magazineId;
 
       if (!grouped[magId]) {
         grouped[magId] = {
           magazineId: magId,
-          title: rating.magazine.title,
+          title: rating.magazine?.title || "Unknown",
           ratings: [],
         };
       }
 
-      grouped[magId].ratings.push(
-        rating.rating
-      );
-    });
+      grouped[magId].ratings.push(Number(rating.rating));
+    }
 
-    const analytics = Object.values(
-      grouped
-    ).map((mag) => {
-      const total =
-        mag.ratings.length;
+    const analytics = Object.values(grouped).map((mag) => {
+      const ratingsArr = mag.ratings;
+      const total = ratingsArr.length;
 
-      const average =
-        mag.ratings.reduce(
-          (a, b) => a + b,
-          0
-        ) / total;
+      const sum = ratingsArr.reduce((a, b) => a + b, 0);
+
+      const average = total > 0 ? sum / total : 0;
 
       const breakdown = {
-        1: mag.ratings.filter(
-          (r) => r === 1
-        ).length,
-        2: mag.ratings.filter(
-          (r) => r === 2
-        ).length,
-        3: mag.ratings.filter(
-          (r) => r === 3
-        ).length,
-        4: mag.ratings.filter(
-          (r) => r === 4
-        ).length,
-        5: mag.ratings.filter(
-          (r) => r === 5
-        ).length,
+        1: 0,
+        2: 0,
+        3: 0,
+        4: 0,
+        5: 0,
       };
 
+      for (const r of ratingsArr) {
+        if (breakdown[r] !== undefined) {
+          breakdown[r]++;
+        }
+      }
+
       return {
-        ...mag,
+        magazineId: mag.magazineId,
+        title: mag.title,
         totalRatings: total,
-        averageRating:
-          average.toFixed(1),
+        averageRating: Number(average.toFixed(1)), // 🔥 FIXED (NUMBER)
         breakdown,
       };
     });
 
+    // 🔥 SAFE SORT (numeric)
     analytics.sort(
-      (a, b) =>
-        b.averageRating -
-        a.averageRating
+      (a, b) => b.averageRating - a.averageRating
     );
 
     res.json({
@@ -78,9 +67,11 @@ router.get("/", async (req, res) => {
       data: analytics,
     });
   } catch (error) {
-    console.error(error);
+    console.error("RATING ANALYTICS ERROR:", error);
+
     res.status(500).json({
       success: false,
+      message: "Failed to fetch analytics",
     });
   }
 });

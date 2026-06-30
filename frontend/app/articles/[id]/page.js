@@ -6,6 +6,7 @@ import { uiTranslations } from "@/utils/translations";
 
 export default function ArticleDetails() {
   const params = useParams();
+
   const id = Array.isArray(params?.id)
     ? params.id[0]
     : params?.id;
@@ -20,7 +21,8 @@ export default function ArticleDetails() {
   const [summaryLoading, setSummaryLoading] =
     useState(false);
 
-  const [aiSummary, setAiSummary] = useState("");
+  const [aiSummary, setAiSummary] =
+    useState("");
 
   const [selectedLanguage, setSelectedLanguage] =
     useState("en");
@@ -36,6 +38,7 @@ export default function ArticleDetails() {
     if (id) fetchArticle();
   }, [id]);
 
+  /* ================= FETCH ARTICLE ================= */
   const fetchArticle = async () => {
     try {
       setLoading(true);
@@ -46,12 +49,40 @@ export default function ArticleDetails() {
 
       const data = await res.json();
 
-      if (data.success) {
-        setArticle(data.data);
+      if (
+        data.success &&
+        data.data
+      ) {
+        const articleData = data.data;
 
-        if (data.data.aiSummary) {
-          setAiSummary(data.data.aiSummary);
+        const isPublished =
+          articleData.status === "PUBLISHED";
+
+        const isScheduledReady =
+          articleData.status === "SCHEDULED" &&
+          articleData.scheduledPublishDate &&
+          new Date(
+            articleData.scheduledPublishDate
+          ) <= new Date();
+
+        if (
+          isPublished ||
+          isScheduledReady
+        ) {
+          setArticle(articleData);
+
+          if (articleData.aiSummary) {
+            setAiSummary(
+              articleData.aiSummary
+            );
+          }
+        } else {
+          setError(
+            "Article not available yet"
+          );
         }
+      } else {
+        setError("Article not found");
       }
     } catch (error) {
       setError("Unable to load article");
@@ -61,10 +92,17 @@ export default function ArticleDetails() {
   };
 
   /* ================= SPLIT CONTENT ================= */
-  const splitContent = (text, size = 300) => {
+  const splitContent = (
+    text,
+    size = 300
+  ) => {
     const chunks = [];
 
-    for (let i = 0; i < text.length; i += size) {
+    for (
+      let i = 0;
+      i < text.length;
+      i += size
+    ) {
       chunks.push(
         text.substring(i, i + size)
       );
@@ -74,20 +112,48 @@ export default function ArticleDetails() {
   };
 
   /* ================= TRANSLATE ARTICLE ================= */
-  const translateArticle = async () => {
-    if (!article) return;
+  const translateArticle =
+    async () => {
+      if (!article) return;
 
-    try {
-      setTranslating(true);
+      try {
+        setTranslating(true);
 
-      const contentChunks = splitContent(
-        article.content || ""
-      );
+        const contentChunks =
+          splitContent(
+            article.content || ""
+          );
 
-      let translatedContent = "";
+        let translatedContent = "";
 
-      for (const chunk of contentChunks) {
-        const res = await fetch(
+        for (const chunk of contentChunks) {
+          const res = await fetch(
+            "http://localhost:5000/api/translate",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type":
+                  "application/json",
+              },
+              body: JSON.stringify({
+                content: chunk,
+                targetLang:
+                  selectedLanguage,
+              }),
+            }
+          );
+
+          const data =
+            await res.json();
+
+          if (data.success) {
+            translatedContent +=
+              (data.translated
+                .content || "") + " ";
+          }
+        }
+
+        const metaRes = await fetch(
           "http://localhost:5000/api/translate",
           {
             method: "POST",
@@ -96,60 +162,40 @@ export default function ArticleDetails() {
                 "application/json",
             },
             body: JSON.stringify({
-              content: chunk,
-              targetLang: selectedLanguage,
+              title:
+                article.title || "",
+              description:
+                article.summary || "",
+              targetLang:
+                selectedLanguage,
             }),
           }
         );
 
-        const data = await res.json();
+        const metaData =
+          await metaRes.json();
 
-        if (data.success) {
-          translatedContent +=
-            (data.translated.content || "") +
-            " ";
-        }
+        setTranslatedArticle({
+          ...article,
+          title:
+            metaData?.translated
+              ?.title || article.title,
+
+          summary:
+            metaData?.translated
+              ?.description ||
+            article.summary,
+
+          content:
+            translatedContent.trim() ||
+            article.content,
+        });
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setTranslating(false);
       }
-
-      /* translate title + summary */
-      const metaRes = await fetch(
-        "http://localhost:5000/api/translate",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type":
-              "application/json",
-          },
-          body: JSON.stringify({
-            title: article.title || "",
-            description: article.summary || "",
-            targetLang: selectedLanguage,
-          }),
-        }
-      );
-
-      const metaData = await metaRes.json();
-
-      setTranslatedArticle({
-        ...article,
-        title:
-          metaData?.translated?.title ||
-          article.title,
-
-        summary:
-          metaData?.translated?.description ||
-          article.summary,
-
-        content:
-          translatedContent.trim() ||
-          article.content,
-      });
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setTranslating(false);
-    }
-  };
+    };
 
   /* ================= RESET ================= */
   const resetTranslation = () => {
@@ -158,43 +204,52 @@ export default function ArticleDetails() {
   };
 
   /* ================= SUMMARY ================= */
-  const handleSummarize = async () => {
-    try {
-      setSummaryLoading(true);
+  const handleSummarize =
+    async () => {
+      try {
+        setSummaryLoading(true);
 
-      const res = await fetch(
-        "http://localhost:5000/api/ai/summarize",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type":
-              "application/json",
-          },
-          body: JSON.stringify({
-            content: article.content,
-            type: "article",
-            id: article.id,
-          }),
+        const res = await fetch(
+          "http://localhost:5000/api/ai/summarize",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type":
+                "application/json",
+            },
+            body: JSON.stringify({
+              content:
+                article.content,
+              type: "article",
+              id: article.id,
+            }),
+          }
+        );
+
+        const data =
+          await res.json();
+
+        if (data.success) {
+          setAiSummary(data.summary);
         }
-      );
-
-      const data = await res.json();
-
-      if (data.success) {
-        setAiSummary(data.summary);
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setSummaryLoading(false);
       }
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setSummaryLoading(false);
-    }
-  };
+    };
 
+  /* ================= IMAGE URL ================= */
   const getImageUrl = (image) => {
-    if (!image) return "/placeholder.jpg";
+    if (!image)
+      return "/placeholder.jpg";
 
     if (image.startsWith("http"))
       return image;
+
+    if (image.startsWith("/uploads")) {
+      return `http://localhost:5000${image}`;
+    }
 
     return `http://localhost:5000/uploads/articles/${image}`;
   };
@@ -202,6 +257,7 @@ export default function ArticleDetails() {
   const displayArticle =
     translatedArticle || article;
 
+  /* ================= LOADING ================= */
   if (loading) {
     return (
       <div
@@ -215,6 +271,7 @@ export default function ArticleDetails() {
     );
   }
 
+  /* ================= ERROR ================= */
   if (error || !displayArticle) {
     return (
       <div
@@ -224,7 +281,8 @@ export default function ArticleDetails() {
         }}
       >
         <h2>
-          {error || "Article not found"}
+          {error ||
+            "Article not found"}
         </h2>
       </div>
     );
@@ -243,7 +301,8 @@ export default function ArticleDetails() {
           style={{
             display: "flex",
             gap: "15px",
-            justifyContent: "center",
+            justifyContent:
+              "center",
             flexWrap: "wrap",
             marginBottom: "20px",
           }}
@@ -251,19 +310,33 @@ export default function ArticleDetails() {
           <select
             value={selectedLanguage}
             onChange={(e) =>
-              setSelectedLanguage(e.target.value)
+              setSelectedLanguage(
+                e.target.value
+              )
             }
             style={{
               padding: "10px",
               borderRadius: "8px",
             }}
           >
-            <option value="en">English</option>
-            <option value="hi">Hindi</option>
-            <option value="mr">Marathi</option>
-            <option value="fr">French</option>
-            <option value="es">Spanish</option>
-            <option value="de">German</option>
+            <option value="en">
+              English
+            </option>
+            <option value="hi">
+              Hindi
+            </option>
+            <option value="mr">
+              Marathi
+            </option>
+            <option value="fr">
+              French
+            </option>
+            <option value="es">
+              Spanish
+            </option>
+            <option value="de">
+              German
+            </option>
           </select>
 
           <button
@@ -279,7 +352,8 @@ export default function ArticleDetails() {
             onClick={resetTranslation}
             style={{
               ...buttonStyle,
-              background: "#dc2626",
+              background:
+                "#dc2626",
             }}
           >
             {t.reset}
@@ -314,12 +388,12 @@ export default function ArticleDetails() {
           padding: "0 20px",
         }}
       >
-        {/* SUMMARY BUTTON */}
         <button
           onClick={handleSummarize}
           style={{
             ...buttonStyle,
-            background: "#f59e0b",
+            background:
+              "#f59e0b",
             marginBottom: "20px",
           }}
         >
@@ -328,7 +402,6 @@ export default function ArticleDetails() {
             : t.articleSummary}
         </button>
 
-        {/* SUMMARY BOX */}
         {aiSummary && (
           <div
             style={{
@@ -336,15 +409,17 @@ export default function ArticleDetails() {
               padding: "20px",
               borderRadius: "12px",
               marginBottom: "30px",
-              border: "1px solid #e2e8f0",
+              border:
+                "1px solid #e2e8f0",
             }}
           >
-            <h3>{t.articleSummary}</h3>
+            <h3>
+              {t.articleSummary}
+            </h3>
             <p>{aiSummary}</p>
           </div>
         )}
 
-        {/* ARTICLE CONTENT */}
         <div
           style={{
             whiteSpace: "pre-wrap",

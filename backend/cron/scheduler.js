@@ -11,32 +11,40 @@ const startScheduler = () => {
         console.log("⏰ Checking scheduled content at:", now);
 
         /* ================= ARTICLES ================= */
-        const scheduledArticles =
-          await prisma.article.findMany({
-            where: {
-              status: "SCHEDULED",
-              scheduledPublishDate: {
-                not: null,
-                lte: now,
-              },
-            },
-          });
+        /* ================= PUBLISH SCHEDULED ARTICLES ================= */
+const scheduledArticles =
+  await prisma.article.findMany({
+    where: {
+      status: "SCHEDULED",
+      scheduledPublishDate: {
+        not: null,
+        lte: now,
+      },
+    },
+  });
 
-        for (const article of scheduledArticles) {
-          await prisma.article.update({
-            where: { id: article.id },
-            data: {
-              status: "PUBLISHED",
-              publishDate: now,
-              scheduledPublishDate: null,
-            },
-          });
+if (scheduledArticles.length > 0) {
+  for (const article of scheduledArticles) {
+    await prisma.article.update({
+      where: {
+        id: article.id,
+      },
+      data: {
+        status: "PUBLISHED",
+        publishDate: new Date(),
+        scheduledPublishDate: null,
+      },
+    });
 
-          console.log(
-            `✅ Article Published: ${article.title}`
-          );
-        }
-
+    console.log(
+      `✅ Article Published: ${article.title}`
+    );
+  }
+} else {
+  console.log(
+    "ℹ No scheduled articles to publish"
+  );
+}
         /* ================= MAGAZINES ================= */
         const scheduledMagazines =
           await prisma.magazine.findMany({

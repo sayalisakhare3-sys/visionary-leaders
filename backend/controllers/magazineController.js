@@ -76,26 +76,46 @@ const createMagazine = async (req, res) => {
   }
 };
 
-/* ================= GET ALL MAGAZINES ================= */
+/* ================= GET ALL MAGAZINES (FIXED SEARCH + CATEGORY) ================= */
 const getMagazines = async (req, res) => {
   try {
-    const { category, featured } = req.query;
+    const { category, featured, search } = req.query;
 
     let whereClause = {
       status: "PUBLISHED",
     };
 
-    /* CATEGORY FILTER */
+    /* ================= SEARCH FILTER ================= */
+    if (search && search.trim() !== "") {
+      whereClause.OR = [
+        {
+          title: {
+            contains: search,
+            mode: "insensitive",
+          },
+        },
+        {
+          description: {
+            contains: search,
+            mode: "insensitive",
+          },
+        },
+      ];
+    }
+
+    /* ================= CATEGORY FILTER (FIXED) ================= */
     if (category && category !== "All") {
       whereClause.category = {
-        name: {
-          equals: category,
-          mode: "insensitive",
+        is: {
+          name: {
+            equals: category,
+            mode: "insensitive",
+          },
         },
       };
     }
 
-    /* FEATURED FILTER */
+    /* ================= FEATURED FILTER ================= */
     if (featured === "true") {
       whereClause.featured = true;
     }
@@ -274,9 +294,7 @@ const updateMagazine = async (req, res) => {
     }
 
     if (data.scheduledPublishDate) {
-      data.scheduledPublishDate = new Date(
-        data.scheduledPublishDate
-      );
+      data.scheduledPublishDate = new Date(data.scheduledPublishDate);
     }
 
     if (data.featured !== undefined) {
